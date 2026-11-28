@@ -26,6 +26,7 @@ const AREAS: [string, Item[]][] = [
   ["", [{ href: "/chego-ctrl", ic: "inicio", label: "Início", frase: "O dia num olhar.", cor: COR.inicio }]],
   ["Operação", [
     { href: "/chego-ctrl/ao-vivo", ic: "op", label: "Ao vivo", frase: "O que está acontecendo agora e o despacho: mapa, pedidos parados e SOS.", cor: COR.op },
+    { href: "/chego-ctrl/atendimento", ic: "chat", label: "Atendimento", frase: "O chat de suporte dos clientes: o robô responde e passa pra você o que precisa de gente.", cor: COR.op },
     { href: "/chego-ctrl/pedidos", ic: "pedidos", label: "Pedidos", frase: "A esteira inteira, do pagamento até a porta do cliente.", cor: COR.op },
     { href: "/chego-ctrl/despacho", ic: "despacho", label: "Despacho", frase: "Pedido parado? Escolha o motoboy na mão.", cor: COR.op, oculto: true },
   ]],

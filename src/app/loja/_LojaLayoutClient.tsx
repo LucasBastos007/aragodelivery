@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth"
 import { supabase } from "@/lib/supabase"
 import { liberarSom, onSomLiberado, somLiberado, tocaSomPedido } from "@/lib/somPedido"
 import { Ico } from "./_icones"
+import AlteracoesCliente from "./_AlteracoesCliente"
 import "./loja-novo.css"
 import "./loja-app.css"
 
@@ -325,6 +326,9 @@ export default function LojaLayoutClient({ children }: { children: React.ReactNo
           </div>
         </div>
       )}
+
+      {/* Mudança pedida pelo cliente no chat de suporte (aceitar ou recusar) */}
+      <AlteracoesCliente />
 
       {/* Suporte: o mascote no canto da tela abre o WhatsApp do suporte das lojas */}
       <a className="fab-sup" href={WHATSAPP_SUPORTE} target="_blank" rel="noreferrer" aria-label="Falar com o suporte do Chegô">

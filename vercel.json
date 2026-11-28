@@ -39,6 +39,10 @@
     {
       "path": "/api/cron/lembretes",
       "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/suporte-atraso",
+      "schedule": "*/3 * * * *"
     }
   ]
 }
