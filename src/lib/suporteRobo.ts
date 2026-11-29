@@ -304,6 +304,10 @@ export async function responder(sb: SupabaseClient, c: Conversa, entrada: { bota
       if (p && p.status !== "aguardando_pagamento" && p.status !== "cancelado") { await falar(sb, c, "robo", `Aqui o pagamento do pedido #${p.codigo} já aparece confirmado, e o pedido ${ONDE[p.status] ?? "está em andamento"}. 😉`, FIM); return salvar(sb, c, { etapa: "fim" }) }
       return praEquipe(sb, c, p, `Pedido #${p?.codigo}: cliente diz que pagou e aparece como não pago.`, "O Pix pode levar até 2 minutos pra cair. Já passei pra equipe conferir o seu pagamento, e ela te responde aqui.")
     }
+    if (t === "outro") {
+      await falar(sb, c, "robo", "Me conta o que aconteceu com o pagamento. Por exemplo: o valor veio diferente, o Pix não gerou, o cartão foi cobrado mas o pedido não apareceu…")
+      return salvar(sb, c, { etapa: "pag:outro:texto" })
+    }
     const resumo = t === "duplicado" ? "cliente diz que foi cobrado duas vezes" : t === "reembolso" ? "cliente pede o dinheiro de volta" : "outro problema de pagamento"
     return praEquipe(sb, c, p, `Pedido #${p?.codigo ?? "-"}: ${resumo}.`, "Entendi. Passei pra nossa equipe, que confere o pagamento e te responde aqui em poucos minutos.")
   }
@@ -324,6 +328,7 @@ export async function responder(sb: SupabaseClient, c: Conversa, entrada: { bota
       const pre = tipo === "remover" ? "Tirar" : tipo === "trocar" ? "Trocar" : "Observação"
       return pedirPraLoja(sb, c, p, { tipo, descricao: `${pre}: ${texto}`.slice(0, 240) })
     }
+    if (c.etapa === "pag:outro:texto") return praEquipe(sb, c, p, `Pedido #${p?.codigo ?? "-"}: problema de pagamento. Cliente: "${texto.slice(0, 200)}"`, "Entendi. Passei pra nossa equipe, que confere o pagamento e te responde aqui em poucos minutos.")
     if (c.etapa === "errado:texto") return praEquipe(sb, c, p, `Pedido #${p?.codigo}: ${c.dados?.problema ?? "item com problema"}. Cliente: "${texto.slice(0, 200)}"`, "Anotei tudo. A nossa equipe vai conferir com a loja e te responde aqui em poucos minutos.")
     if (c.etapa === "mudar:aguardando") { await falar(sb, c, "robo", "A loja ainda não respondeu. Assim que ela responder, te aviso aqui."); return }
     return praEquipe(sb, c, p, `Mensagem do cliente: "${texto.slice(0, 200)}"`)
