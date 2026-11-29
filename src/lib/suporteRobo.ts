@@ -255,12 +255,12 @@ export async function responder(sb: SupabaseClient, c: Conversa, entrada: { bota
     return salvar(sb, c, { etapa: "outro:texto" })
   }
 
-  if (b === "fim:ok") { await falar(sb, c, "robo", "Que bom! Qualquer coisa é só chamar aqui."); return salvar(sb, c, { estado: "encerrada", etapa: null }) }
+  if (b === "fim:ok") { await falar(sb, c, "robo", "Que bom! Qualquer coisa é só chamar aqui. 🧡"); return salvar(sb, c, { estado: "encerrada", etapa: null }) }
   if (b === "fim:equipe") return praEquipe(sb, c, p, `Cliente pediu pra falar com a equipe (assunto: ${c.assunto ?? "não escolhido"}).`, "Certo! Chamei a nossa equipe. Pode ir escrevendo aqui que ela te responde em poucos minutos.")
   if (b === "atraso:naochegou") return praEquipe(sb, c, p, `URGENTE: pedido #${p?.codigo} aparece entregue, mas o cliente diz que não recebeu.`, "Vou passar agora pra nossa equipe conferir com o motoboy. Ela te responde aqui em poucos minutos.")
 
   if (b === "cancelar:sim" && p) return cancelarDeVerdade(sb, c, p)
-  if (b === "cancelar:nao") { await falar(sb, c, "robo", "Beleza, o pedido continua.", FIM); return salvar(sb, c, { etapa: "fim" }) }
+  if (b === "cancelar:nao") { await falar(sb, c, "robo", "Beleza, o pedido continua. 😉", FIM); return salvar(sb, c, { etapa: "fim" }) }
 
   if (b.startsWith("mudar:") && p) {
     const tipo = b.slice(6)
@@ -301,7 +301,7 @@ export async function responder(sb: SupabaseClient, c: Conversa, entrada: { bota
   if (b.startsWith("pag:")) {
     const t = b.slice(4)
     if (t === "pagueinao") {
-      if (p && p.status !== "aguardando_pagamento" && p.status !== "cancelado") { await falar(sb, c, "robo", `Aqui o pagamento do pedido #${p.codigo} já aparece confirmado, e o pedido ${ONDE[p.status] ?? "está em andamento"}.`, FIM); return salvar(sb, c, { etapa: "fim" }) }
+      if (p && p.status !== "aguardando_pagamento" && p.status !== "cancelado") { await falar(sb, c, "robo", `Aqui o pagamento do pedido #${p.codigo} já aparece confirmado, e o pedido ${ONDE[p.status] ?? "está em andamento"}. 😉`, FIM); return salvar(sb, c, { etapa: "fim" }) }
       return praEquipe(sb, c, p, `Pedido #${p?.codigo}: cliente diz que pagou e aparece como não pago.`, "O Pix pode levar até 2 minutos pra cair. Já passei pra equipe conferir o seu pagamento, e ela te responde aqui.")
     }
     const resumo = t === "duplicado" ? "cliente diz que foi cobrado duas vezes" : t === "reembolso" ? "cliente pede o dinheiro de volta" : "outro problema de pagamento"
@@ -345,13 +345,13 @@ export async function lojaRespondeu(sb: SupabaseClient, altId: string, lojaId: s
     } else if (Number(alt.valor) > 0) {
       // Cobrança do item a mais: por enquanto a equipe manda como pagar (o Pix automático do
       // valor extra precisa da regra de repasse definida pelo Lucas antes de ligar).
-      await falar(sb, conv, "loja", `A loja aceitou: "${alt.descricao}".`)
+      await falar(sb, conv, "loja", `A loja aceitou: "${alt.descricao}". ✅`)
       await falar(sb, conv, "robo", `Falta só o pagamento de ${brl(Number(alt.valor))}. A nossa equipe te manda aqui como pagar.`)
       await falar(sb, conv, "sistema", `Resumo pro atendimento: loja aceitou acrescentar no pedido #${p?.codigo}. Cobrar ${brl(Number(alt.valor))} do cliente.`)
       await salvar(sb, conv, { estado: "equipe", etapa: null, nao_lidas_cliente: (conv.nao_lidas_cliente || 0) + 1, nao_lidas_equipe: (conv.nao_lidas_equipe || 0) + 1 })
       await enviarPushAdmin(sb, { title: "Cobrar item a mais", body: `#${p?.codigo}: ${alt.descricao}`, tag: `alt-${alt.id}`, url: `/chego-ctrl/atendimento?c=${conv.id}`, requireInteraction: true })
     } else {
-      await falar(sb, conv, "loja", `A loja aceitou: "${alt.descricao}".`, FIM)
+      await falar(sb, conv, "loja", `A loja aceitou: "${alt.descricao}". ✅`, FIM)
       await salvar(sb, conv, { etapa: "fim", nao_lidas_cliente: (conv.nao_lidas_cliente || 0) + 1 })
     }
     if (p?.cliente_id) await pushCliente(sb, p.cliente_id, { title: aceitar ? "A loja aceitou a mudança" : "A loja respondeu", body: alt.descricao, url: `/cliente/suporte?pedido=${p.codigo}`, tag: `alt-${alt.id}` })

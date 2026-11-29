@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     } else await sb.from("suporte_conversas").update({ dados: { ...(c.dados || {}), aviso_atraso: true } }).eq("id", c.id)
     const nome = String(p.nome_cliente ?? "").trim().split(/\s+/)[0]
     const onde = ["pendente", "aceito", "preparando"].includes(p.status) ? "a loja" : "a entrega"
-    const texto = `Oi${nome ? `, ${nome}` : ""}! Vi que o seu pedido #${p.codigo} está passando do horário previsto. Nossa equipe já está vendo com ${onde} e te dou notícia aqui.${chuva ? " Está chovendo por aqui, então as entregas estão um pouco mais lentas." : ""} Desculpa a demora!`
+    const texto = `Oi${nome ? `, ${nome}` : ""}! Vi que o seu pedido #${p.codigo} está passando do horário previsto. Nossa equipe já está vendo com ${onde} e te dou notícia aqui.${chuva ? " Está chovendo por aqui, então as entregas estão um pouco mais lentas." : ""} Desculpa a demora! 🙏`
     await falar(sb, c, "robo", texto, [{ id: "a:atraso", texto: "Onde está meu pedido?" }, { id: "fim:equipe", texto: "Falar com a equipe" }])
     await sb.from("suporte_conversas").update({ nao_lidas_cliente: (c.nao_lidas_cliente || 0) + 1, atualizado_em: new Date().toISOString() }).eq("id", c.id)
     await pushCliente(sb, p.cliente_id, { title: "Seu pedido está atrasando", body: `Nossa equipe já está vendo o pedido #${p.codigo}.`, url: `/cliente/suporte?pedido=${p.codigo}`, tag: `atraso-${p.id}` })
