@@ -151,7 +151,7 @@ async function fluxoCancelar(sb: SupabaseClient, c: Conversa, p: Pedido | null) 
     return salvar(sb, c, { etapa: "cancelar:confirmar" })
   }
   const motivo = NA_COZINHA.has(p.status) ? "a loja já começou a preparar" : ["coletado", "em_rota"].includes(p.status) ? "ele já saiu pra entrega" : "ele já está pronto"
-  await falar(sb, c, "robo", `Não dá pra cancelar o pedido #${p.codigo} porque ${motivo}. Se quiser, dá pra pedir uma mudança na loja ou falar com a equipe.`, [...(NA_COZINHA.has(p.status) ? [{ id: "a:mudar", texto: "Quero mudar algo" }] : []), ...FIM])
+  await falar(sb, c, "robo", `Não dá pra cancelar o pedido #${p.codigo} porque ${motivo}.${NA_COZINHA.has(p.status) ? " Se quiser, dá pra pedir uma mudança na loja ou falar com a equipe." : " Se chegar alguma coisa errada, é só me chamar aqui."}`, [...(NA_COZINHA.has(p.status) ? [{ id: "a:mudar", texto: "Quero mudar algo" }] : []), ...FIM])
   await salvar(sb, c, { etapa: "fim" })
 }
 
@@ -243,7 +243,7 @@ export async function responder(sb: SupabaseClient, c: Conversa, entrada: { bota
   }
 
   // Botões de assunto valem a qualquer momento
-  const assunto = b.startsWith("a:") ? b : (!b && texto && (!c.etapa || c.etapa === "fim" || c.etapa === "inicio")) ? assuntoDoTexto(texto) : null
+  const assunto = b.startsWith("a:") ? b : (!b && texto && (!c.etapa || c.etapa === "fim" || c.etapa === "inicio" || c.etapa === "outro:texto" || c.etapa === "pag:outro:texto")) ? assuntoDoTexto(texto) : null
   if (assunto) {
     await salvar(sb, c, { assunto: assunto.slice(2) })
     if (assunto === "a:atraso") return fluxoAtraso(sb, c, p)
