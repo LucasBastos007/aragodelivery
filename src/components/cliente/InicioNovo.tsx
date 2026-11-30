@@ -199,12 +199,10 @@ export default function InicioNovo({ lojas, loading, logado, endereco, onEnderec
   const slides: Slide[] = [
     ...(liveNoAr ? [{ foto: "/banners/live-instagram-2.jpg", alt: "Live hoje às 20h30 no Instagram do Chegô, com sorteio e brinde. Seguir @appchegodelivery", href: "https://www.instagram.com/appchegodelivery/", externo: true }] : []),
     { foto: "/banners/home-1.jpg", alt: "Aragoiânia tem um jeitinho que só a gente entende. E agora tem um delivery feito para chamar de nosso. Explorar lojas" },
-    { foto: "/banners/home-2.jpg", alt: "Aragoiânia tem história, tem sabor e tem gente que faz acontecer. O Chegô nasceu para valorizar tudo isso. Explorar lojas" },
     { foto: "/banners/home-3.jpg", alt: "Petiscaria Tábua dos Sabores: tem sabor que conquista e que vira tradição. Fazer meu pedido", href: petiscaria ? `/restaurante/${petiscaria.id}` : undefined },
     // Artes das lojas (enviadas pelo Lucas em 30/11/2026): o toque abre a loja
     ...(winderson ? [{ foto: "/banners/loja-winderson.jpg", alt: "Winderson Lanches: lanches, pastéis, açaí e muito mais! Fazer meu pedido", href: `/restaurante/${winderson.id}` }] : []),
     ...(quintal ? [{ foto: "/banners/loja-quintal.jpg", alt: "Quintal Gastrobar: sabores que surpreendem, experiências que dão vontade de repetir! Fazer meu pedido", href: `/restaurante/${quintal.id}` }] : []),
-    { foto: "/banners/home-4.jpg", alt: "Quem compra daqui faz nossa cidade crescer. Cada pedido fortalece um negócio e movimenta a economia de Aragoiânia. Explorar lojas" },
     { foto: "/banners/home-5.jpg", alt: "Da nossa cidade, pra sua casa! Gente daqui, entregando o melhor da nossa terra. Pedir agora" },
     // Anunciantes parceiros (artes enviadas pelo Lucas em 11/11/2026): o toque abre o WhatsApp deles
     { foto: "/banners/parceiro-optimus.jpg", alt: "Optimus Network, internet fibra: qual é o seu nível de conexão? 700 mega, 800 mega ou 1 giga. Assine já pelo WhatsApp (62) 98402-2964", href: "https://wa.me/5562984022964", externo: true },
