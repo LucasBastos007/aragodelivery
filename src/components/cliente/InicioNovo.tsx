@@ -50,8 +50,8 @@ function sorteador(txt: string) { let h = 2166136261; for (const c of txt) h = M
 function embaralha<T>(arr: T[], rnd: () => number) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 const ehBebida = (n: string) => /coca|refri|guaran|suco|[aá]gua|cerveja|lata|gatorade|energ|2l|600ml|350ml|\bml\b|leite|ch[aá]\b|vitamina|caf[eé]|cappuccino|achocolat|heineken|brahma|skol|chopp|milk/i.test(n) && !/bolo|p[aã]o|torta/i.test(n)
 const ehPetiscaria = (l: Loja) => /petiscaria t/i.test(l.nome)
-// "Famosos no Chegô": nomes exatos das lojas, na ordem em que aparecem (Lucas, 05/11/2026)
-const FAMOSOS_FIXOS = ["Petiscaria Tábua dos Sabores", "Winderson Lanches", "Armazém Gastrobar", "BISCOITO DURO CAFE", "Padaria Flor de Ipê", "TRILHAS DA AMAZONIA", "QUINTAL GASTROBAR E HAMBURGUERIA", "Cantinho da Danny", "Pizzaria Bom Demais"]
+// "Famosos no Chegô": nomes exatos das lojas, na ordem em que aparecem (Lucas, 05/11/2026; nova ordem em 30/11/2026)
+const FAMOSOS_FIXOS = ["Petiscaria Tábua dos Sabores", "Winderson Lanches", "QUINTAL GASTROBAR E HAMBURGUERIA", "Aline Apolinário Confeitaria", "BISCOITO DURO CAFE", "HIPER BOM JESUS", "Padaria Flor de Ipê", "TRILHAS DA AMAZONIA", "Pizzaria Bom Demais"]
 const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase()
 const tempo = (l: Loja) => textoEntrega(l)
 const nota = (v: number) => v.toFixed(1).replace(".", ",")
@@ -90,6 +90,8 @@ export default function InicioNovo({ lojas, loading, logado, endereco, onEnderec
   // Produtos com foto das lojas abertas: só leitura, pra vitrine "Pra matar a fome agora"
   const abertasIds = useMemo(() => lojas.filter(l => l.aberto).map(l => l.id).sort().join(","), [lojas])
   const petiscaria = useMemo(() => lojas.find(ehPetiscaria) ?? null, [lojas])
+  const winderson = useMemo(() => lojas.find(l => /^winderson lanches/i.test(l.nome)) ?? null, [lojas])
+  const quintal = useMemo(() => lojas.find(l => /^quintal gastrobar/i.test(l.nome)) ?? null, [lojas])
   // Plano Black logo abaixo da Petiscaria nos destaques (pedido do Lucas, 03/11/2026: Winderson Lanches),
   // na ordem do ordem_home definido no admin
   const blacks = useMemo(() => lojas.filter(l => l.plano === "black" && !ehPetiscaria(l))
@@ -199,6 +201,9 @@ export default function InicioNovo({ lojas, loading, logado, endereco, onEnderec
     { foto: "/banners/home-1.jpg", alt: "Aragoiânia tem um jeitinho que só a gente entende. E agora tem um delivery feito para chamar de nosso. Explorar lojas" },
     { foto: "/banners/home-2.jpg", alt: "Aragoiânia tem história, tem sabor e tem gente que faz acontecer. O Chegô nasceu para valorizar tudo isso. Explorar lojas" },
     { foto: "/banners/home-3.jpg", alt: "Petiscaria Tábua dos Sabores: tem sabor que conquista e que vira tradição. Fazer meu pedido", href: petiscaria ? `/restaurante/${petiscaria.id}` : undefined },
+    // Artes das lojas (enviadas pelo Lucas em 30/11/2026): o toque abre a loja
+    ...(winderson ? [{ foto: "/banners/loja-winderson.jpg", alt: "Winderson Lanches: lanches, pastéis, açaí e muito mais! Fazer meu pedido", href: `/restaurante/${winderson.id}` }] : []),
+    ...(quintal ? [{ foto: "/banners/loja-quintal.jpg", alt: "Quintal Gastrobar: sabores que surpreendem, experiências que dão vontade de repetir! Fazer meu pedido", href: `/restaurante/${quintal.id}` }] : []),
     { foto: "/banners/home-4.jpg", alt: "Quem compra daqui faz nossa cidade crescer. Cada pedido fortalece um negócio e movimenta a economia de Aragoiânia. Explorar lojas" },
     { foto: "/banners/home-5.jpg", alt: "Da nossa cidade, pra sua casa! Gente daqui, entregando o melhor da nossa terra. Pedir agora" },
     // Anunciantes parceiros (artes enviadas pelo Lucas em 11/11/2026): o toque abre o WhatsApp deles
