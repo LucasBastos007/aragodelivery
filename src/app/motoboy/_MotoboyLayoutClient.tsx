@@ -15,6 +15,9 @@ const NAV = [
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg> },
   { href: "/motoboy/pedidos", label: "Pedidos", ativo: (p: string) => p.startsWith("/motoboy/pedidos"),
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /><path d="M9 8h6M9 12h6" /></svg> },
+  // Desafio de Dezembro (01/12/2026): troféu azul, só consulta
+  { href: "/motoboy/desafio", label: "Desafio", ativo: (p: string) => p.startsWith("/motoboy/desafio"), destaque: true,
+    icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4" /></svg> },
   { href: "/motoboy/escala", label: "Escala", ativo: (p: string) => p.startsWith("/motoboy/escala"),
     icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg> },
   { href: "/motoboy/historico", label: "Histórico", ativo: (p: string) => p.startsWith("/motoboy/historico"),
@@ -49,7 +52,7 @@ export default function MotoboyLayoutClient({ children }: { children: React.Reac
         {NAV.map(item => {
           const ativo = item.ativo(pathname)
           return (
-            <Link key={item.href} href={item.href} aria-current={ativo ? "page" : undefined} className={ativo ? "on" : ""}>
+            <Link key={item.href} href={item.href} aria-current={ativo ? "page" : undefined} className={[ativo ? "on" : "", "destaque" in item ? "mbn-desafio" : ""].join(" ").trim() || undefined}>
               {item.icon}
               <span>{item.label}</span>
             </Link>

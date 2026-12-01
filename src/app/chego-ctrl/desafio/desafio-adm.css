@@ -1,0 +1,52 @@
+/* Desafio dos Entregadores no admin (01/12/2026) */
+.adm .dza{padding-bottom:40px}
+.adm .dza-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.adm .dza-topo p{margin:6px 0 0;max-width:640px;font-size:14px;line-height:1.5}
+.adm .dza-quem{width:240px;margin:0}
+.adm .dza-cats div{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:14px;font-weight:700}
+.adm .dza-cats div b{font-size:20px;font-variant-numeric:tabular-nums}
+.adm .dza-filtros{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:12px;padding:14px 14px 0;margin-bottom:12px}
+.adm .dza-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.adm .dza-obs{margin:0 0 10px}
+.adm .dza-tabela{overflow-x:auto;margin-bottom:14px}
+.adm .dza-tabela .tabela th.n,.adm .dza-tabela .tabela td.n{text-align:right}
+.adm .dza-tabela .tabela td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.adm .dza-tabela tbody tr{cursor:pointer}
+.adm .dza-desc td{opacity:.6}
+.adm .dza-sm{margin-left:6px}
+.adm .dza-pos{color:var(--folha)}
+.adm .dza-neg{color:var(--pimenta-esc)}
+.adm .dza-bloco{padding:16px 18px;margin-bottom:14px}
+.adm .dza-bloco p{margin:4px 0 10px}
+.adm .dza-conf{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--linha);font-size:14px}
+.adm .dza-ev{font-size:14px;line-height:1.5;padding:6px 0;border-top:1px solid var(--linha)}
+.adm .dza-erro{padding:18px;margin-top:12px}
+.adm .dza-erro-t{color:var(--pimenta-esc);font-weight:700;font-size:14px;margin:0 0 10px}
+
+.adm .dza-fundo{position:fixed;inset:0;z-index:70;background:rgba(34,32,28,.35);display:flex;justify-content:flex-end}
+.adm .dza-sobre{z-index:80;justify-content:center;align-items:center;padding:16px}
+.adm .dza-gaveta{background:#fff;width:min(560px,100%);height:100%;overflow:auto;padding:20px;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+.adm .dza-g-topo{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.adm .dza-g-topo p{margin:4px 0 0}
+.adm .dza-g-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.adm .dza-l{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--linha)}
+.adm .dza-l-t{flex:1;display:grid;gap:2px;min-width:0;font-size:14px}
+.adm .dza-l-p{font-weight:800;font-size:16px;white-space:nowrap}
+.adm .dza-l.riscado .dza-l-t b,.adm .dza-l.riscado .dza-l-p{text-decoration:line-through;color:var(--suave)}
+.adm .dza-just{background:var(--pedra);border-radius:8px;padding:6px 8px;font-size:12px;margin-top:4px}
+.adm .dza-janela{background:#fff;border-radius:22px;width:min(500px,100%);max-height:92vh;overflow:auto;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.adm .dza-janela .motivos button{display:flex;justify-content:space-between;gap:10px}
+.adm .dza-sinal{display:flex;gap:6px;background:var(--pedra);padding:4px;border-radius:12px;margin-bottom:4px}
+.adm .dza-sinal button{flex:1;padding:10px;border-radius:10px;font-weight:800;color:var(--suave)}
+.adm .dza-sinal button[aria-pressed=true]{background:#fff;color:var(--grafite);box-shadow:var(--sombra)}
+.adm .dza-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adm .dza-j-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media (max-width:900px){
+  .adm .dza-filtros{grid-template-columns:1fr 1fr}
+  .adm .dza-quem{width:100%}
+}
+@media (max-width:560px){
+  .adm .dza-filtros{grid-template-columns:1fr}
+  .adm .dza-2{grid-template-columns:1fr}
+  .adm .dza-gaveta{padding:16px}
+}

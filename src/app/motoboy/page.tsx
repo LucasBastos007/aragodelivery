@@ -710,6 +710,7 @@ export default function MotoboyPage() {
   const [aceitandoAvulsa,  setAceitandoAvulsa]  = useState(false)
   const [emAndamentoAvulsa, setEmAndamentoAvulsa] = useState<any[]>([])
   const [toastMsg,        setToastMsg]        = useState<string | null>(null)
+  const assinaturasRef = useRef<Map<string, string>>(new Map())
   const [corridaConcluida, setCorridaConcluida] = useState<any | null>(null)
   const [avancandoEtapa,   setAvancandoEtapa]   = useState(false)
   const [raioKm,           setRaioKm]           = useState<number>(12)
@@ -1081,6 +1082,11 @@ export default function MotoboyPage() {
           prioridadeManualRef.current = dados.map(p => p.id)
         }
         if (dados.length > 0 || !justAcceptedRef.current) {
+          // Pedido avulso alterado pela loja (01/12/2026): os dados já vêm atualizados; avisa o motoboy na tela
+          const assinatura = (p: any) => JSON.stringify([p.endereco_entrega, p.total, p.observacao, p.telefone_cliente, p.nome_cliente, (p.itens ?? []).map((i: any) => [i.nome, i.quantidade])])
+          const mudou = dados.filter(p => (p as any).tipo === "loja" && assinaturasRef.current.has(p.id) && assinaturasRef.current.get(p.id) !== assinatura(p))
+          assinaturasRef.current = new Map(dados.map(p => [p.id, assinatura(p)]))
+          if (mudou.length) { playNotificationSound(); setToastMsg(`A loja alterou o pedido #${mudou.map(p => p.codigo).join(", #")}. Confira endereço, itens e pagamento.`); setTimeout(() => setToastMsg(null), 8000) }
           setEmAndamento(dados)
         }
       }

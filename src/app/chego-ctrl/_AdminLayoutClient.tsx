@@ -59,6 +59,7 @@ const AREAS: [string, Item[]][] = [
   ]],
   ["Qualidade", [
     { href: "/chego-ctrl/avaliacoes", ic: "estrela", label: "Avaliações", frase: "Notas das lojas e dos motoboys. As baixas pedem atenção.", cor: COR.qual },
+    { href: "/chego-ctrl/desafio", ic: "estrela", label: "Desafio dos Entregadores", frase: "Pontos, categorias e prêmios do desafio do mês. Lançamentos, descontos e validação final.", cor: COR.qual },
     { href: "/chego-ctrl/ranking", ic: "grafico", label: "Ranking e tempos", frase: "Pódio das lojas e dos motoboys, e quem está cumprindo o tempo de preparo e o prazo de entrega.", cor: COR.qual },
   ]],
   ["Ajustes", [

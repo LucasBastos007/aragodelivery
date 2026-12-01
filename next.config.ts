@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   // Esconde o header X-Powered-By: Next.js para não vazar tecnologia
   poweredByHeader: false,
 
+  // só vale no "next dev": deixa abrir o app local pelo celular na mesma rede Wi-Fi
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
+
   // puppeteer-core/@sparticuz/chromium não podem ser empacotados pelo bundler do
   // Next.js — eles carregam arquivos não-JS (o binário do Chromium) via require
   // dinâmico, que o bundler não rastreia. Sem isso, a função de

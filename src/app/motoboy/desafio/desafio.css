@@ -1,0 +1,67 @@
+/* Desafio de Dezembro no app do entregador (01/12/2026): tons de azul, medalhas desenhadas. */
+.mbn .dz{--az:#1E5BD8;--az-esc:#0B3B9E;--az-noite:#0A2463;--az-claro:#E8F0FF;--az-linha:#CFDDF7;color:var(--texto)}
+.mbn .dz .pos{color:#1E8A4C}
+.mbn .dz .neg{color:#C2271F}
+.mbn .dz-topo{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.mbn .dz-titulo{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.08;letter-spacing:-.5px;color:var(--az-noite);margin:0}
+.mbn .dz-periodo{margin:4px 0 0;font-size:14px;color:var(--suave)}
+.mbn .dz-aviso{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:var(--sombra)}
+.mbn .dz-carregando{height:240px;border-radius:22px;background:linear-gradient(90deg,#E3EBFA,#F2F6FD,#E3EBFA);background-size:200% 100%;animation:dzbrilho 1.2s linear infinite;margin-top:12px}
+@keyframes dzbrilho{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.mbn .dz-carregando{animation:none}}
+
+.mbn .dz-avisos{display:grid;gap:8px;margin-bottom:12px}
+.mbn .dz-avisos div{background:var(--az-claro);border-left:4px solid var(--az);border-radius:12px;padding:10px 12px;display:grid;gap:2px;font-size:14px;line-height:1.45}
+.mbn .dz-avisos b{color:var(--az-noite)}
+
+.mbn .dz-placar{border-radius:22px;padding:18px 18px 16px;color:#fff;background:linear-gradient(150deg,#0A2463 0%,#1E5BD8 70%,#3B7BF0 100%);box-shadow:0 10px 30px rgba(10,36,99,.28)}
+.mbn .dz-placar-linha{display:flex;align-items:center;gap:14px}
+.mbn .dz-pontos{font-family:var(--display);font-weight:800;font-size:40px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mbn .dz-pontos-r{font-size:14px;opacity:.85;margin-top:4px}
+.mbn .dz-cat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.mbn .dz-cat div{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;display:grid;gap:2px}
+.mbn .dz-cat span{font-size:12px;opacity:.85}
+.mbn .dz-cat b{font-size:16px;font-variant-numeric:tabular-nums}
+.mbn .dz-barra-caixa{margin-top:16px}
+.mbn .dz-barra{height:12px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.mbn .dz-barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7FD3FF,#fff);transition:width .6s ease}
+.mbn .dz-barra-leg{display:flex;justify-content:space-between;font-size:12px;opacity:.9;margin-top:6px}
+.mbn .dz-frase{margin:14px 0 0;font-size:14px;line-height:1.5}
+
+.mbn .dz-numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.mbn .dz-numeros div{background:#fff;border-radius:14px;padding:12px 10px;box-shadow:var(--sombra);display:grid;gap:2px}
+.mbn .dz-numeros b{font-family:var(--display);font-size:20px;font-weight:800;color:var(--az-noite);font-variant-numeric:tabular-nums}
+.mbn .dz-numeros span{font-size:12px;color:var(--suave);line-height:1.3}
+
+.mbn .dz-escada{background:#fff;border-radius:18px;padding:8px 14px 12px;box-shadow:var(--sombra)}
+.mbn .dz-degrau{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #EEF2FA}
+.mbn .dz-degrau:last-of-type{border-bottom:0}
+.mbn .dz-degrau-t{flex:1;display:grid;gap:1px}
+.mbn .dz-degrau-t b{font-size:16px;color:var(--grafite)}
+.mbn .dz-degrau-t span{font-size:12px;color:var(--suave);font-variant-numeric:tabular-nums}
+.mbn .dz-degrau-p{font-weight:800;color:var(--az-esc);font-variant-numeric:tabular-nums}
+.mbn .dz-degrau:not(.ok) .dz-degrau-t b,.mbn .dz-degrau:not(.ok) .dz-degrau-p{color:#9AA3B2}
+.mbn .dz-degrau.atual{background:var(--az-claro);margin:0 -14px;padding:10px 14px;border-radius:12px}
+.mbn .dz-nota{font-size:12px;color:var(--suave);line-height:1.45;margin:8px 0 0}
+
+.mbn .dz-abas{display:flex;gap:6px;margin:18px 0 10px;background:#E3EBFA;padding:4px;border-radius:14px}
+.mbn .dz-abas button{flex:1;border:0;border-radius:10px;padding:10px;background:transparent;font-weight:700;color:var(--az-esc)}
+.mbn .dz-abas button.on{background:#fff;box-shadow:var(--sombra);color:var(--az-noite)}
+
+.mbn .dz-extrato{background:#fff;border-radius:18px;padding:4px 14px;box-shadow:var(--sombra)}
+.mbn .dz-vazio{color:var(--suave);font-size:14px;padding:14px 0;margin:0}
+.mbn .dz-lin{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #EEF2FA}
+.mbn .dz-lin:last-child{border-bottom:0}
+.mbn .dz-lin-t{flex:1;display:grid;gap:2px;min-width:0}
+.mbn .dz-lin-t b{font-size:14px;color:var(--grafite)}
+.mbn .dz-lin-t span{font-size:12px;color:var(--suave)}
+.mbn .dz-lin-t em{font-style:normal;font-size:12px;color:var(--texto);background:#F5F7FC;border-radius:8px;padding:6px 8px;margin-top:4px}
+.mbn .dz-lin-p{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mbn .dz-lin.estorno .dz-lin-t b{color:var(--suave)}
+
+.mbn .dz-regras{background:#fff;border-radius:18px;padding:6px 16px 14px;box-shadow:var(--sombra)}
+.mbn .dz-regras h2{font-family:var(--display);font-size:16px;color:var(--az-noite);margin:14px 0 6px}
+.mbn .dz-regras ul{list-style:none;margin:0;padding:0}
+.mbn .dz-regras li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #EEF2FA;font-size:14px;line-height:1.4}
+.mbn .dz-regras li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mbn .dz-regras p{font-size:14px;line-height:1.5;margin:6px 0}

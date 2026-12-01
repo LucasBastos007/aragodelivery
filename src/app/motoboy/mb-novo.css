@@ -19,6 +19,8 @@
 .mbn-nav{position:fixed;left:0;right:0;bottom:0;z-index:60;height:var(--nav-h);padding:8px 6px calc(env(safe-area-inset-bottom,0px) + 6px);display:flex;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--linha)}
 .mbn-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--suave);font-size:11.5px;font-weight:600}
 .mbn-nav a.on{color:var(--pimenta)}
+.mbn-nav a.mbn-desafio{color:#1E5BD8}
+.mbn-nav a.mbn-desafio.on{color:#0B3B9E}
 
 /* ── Mapa e topo ── */
 .mbn .mb-pilula{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:20;background:var(--branco);border-radius:999px;padding:9px 18px;box-shadow:var(--sombra);display:flex;align-items:baseline;gap:6px;white-space:nowrap}

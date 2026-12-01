@@ -7,6 +7,8 @@ import { ler } from "@/lib/ler"
 import type { EntregaAvulsa, Pedido } from "@/types"
 import { imprimirPedido, imprimirHtml, ehIOS } from "@/lib/impressao"
 import dynamic from "next/dynamic"
+import { REGRA_AVULSA, type FormAvulsa, type Regra } from "@/lib/pedidoAvulso"
+import { AvulsosRecentes, JanelaAvulso, type AvulsoLista } from "./_editarExcluir"
 
 const MapaPicker = dynamic(() => import("@/components/MapaPicker"), { ssr: false })
 
@@ -372,7 +374,17 @@ export default function EntregaAvulsaPage() {
   const [valor1, setValor1] = useState("")
   const [fretePagoPor, setFretePagoPor] = useState<"cliente" | "loja">("cliente")
   const [ultimoPedido, setUltimoPedido] = useState<string | null>(null)
-  const totalPedido = subtotalCarrinho + (fretePagoPor === "loja" ? 0 : (taxaInfo?.taxa ?? 0))
+  const coordsEntregaRef = useRef<{ lat: number; lng: number } | null>(null)
+  // Editar e excluir pedido avulso (Lucas, 01/12/2026)
+  const [avulsos, setAvulsos] = useState<AvulsoLista[]>([])
+  const [editando, setEditando] = useState<null | { id: string; codigo: string; status: string; regra: Regra; taxa: number; lat: number | null; lng: number | null; cidade: string; bairro: string; zona: boolean }>(null)
+  const [janela, setJanela] = useState<null | { tipo: "excluir" | "parcial" | "taxa"; pedido?: AvulsoLista; taxaNova?: number; taxaAtual?: number; totalNovo?: number }>(null)
+  const [aviso, setAviso] = useState("")
+  // Editando sem mexer no lugar da entrega: vale a taxa já gravada no pedido (a do servidor)
+  const lugarOriginal = !!editando && soCidade(endBusca) === editando.cidade && endBairro.trim() === editando.bairro && (zonaRural === true) === editando.zona
+    && !!coordsEntregaRef.current && coordsEntregaRef.current.lat === editando.lat && coordsEntregaRef.current.lng === editando.lng
+  const taxaUsada = lugarOriginal ? editando!.taxa : (taxaInfo?.taxa ?? 0)
+  const totalPedido = subtotalCarrinho + (fretePagoPor === "loja" ? 0 : taxaUsada)
   const valor1Num = parseFloat(valor1.replace(/\./g, "").replace(",", ".")) || 0
   const valor2Num = Math.round((totalPedido - valor1Num) * 100) / 100
   const pgDividido = dividir && !!formaPgto && !!formaPgto2
@@ -440,7 +452,46 @@ export default function EntregaAvulsaPage() {
     setCarrinho(prev => prev.flatMap(i => i.key !== key ? [i] : i.quantidade + delta <= 0 ? [] : [{ ...i, quantidade: i.quantidade + delta }]))
   }
 
-  useEffect(() => { carregar(); carregarClientes(); carregarTabelaFrete(); carregarCardapio() }, [loja_id])
+  async function carregarAvulsos() {
+    try {
+      const r = await fetch("/api/loja/pedido-loja", { credentials: "include", cache: "no-store" })
+      if (r.ok) setAvulsos((await r.json()).pedidos ?? [])
+    } catch {}
+  }
+  useEffect(() => { carregar(); carregarClientes(); carregarTabelaFrete(); carregarCardapio(); carregarAvulsos() }, [loja_id])
+  useEffect(() => { if (!loja_id) return; const t = setInterval(carregarAvulsos, 30_000); return () => clearInterval(t) }, [loja_id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 4000); return () => clearTimeout(t) }, [aviso])
+
+  // Abre o pedido no mesmo formulário do cadastro, com tudo preenchido
+  function abrirEdicao(p: AvulsoLista) {
+    const regra = REGRA_AVULSA(p.status)
+    if (regra.editar === "nao") { alert(regra.motivo); return }
+    if (regra.editar === "parcial") { setJanela({ tipo: "parcial", pedido: p }); return }
+    const f: FormAvulsa = p.form
+    limparForm()
+    setForm({ cliente_nome: p.nome_cliente ?? "", cliente_tel: p.telefone_cliente ?? "", observacao: f.observacao })
+    setBusca("")
+    setEnderecoManual(true)
+    setEndBusca(f.cidade); setEndBairro(f.bairro); setEndCompl(f.endereco); setEndRef2(f.referencia)
+    setEndSelecionado({ place_id: "saved", display_name: f.cidade, lat: "", lon: "" })
+    if (p.lat_entrega != null && p.lng_entrega != null) {
+      setMapaAlvo({ lat: p.lat_entrega, lng: p.lng_entrega }); setPinCoords({ lat: p.lat_entrega, lng: p.lng_entrega }); setPinConfirmado(true); setLocalSalvo(true)
+    }
+    setZonaRural(f.zona_rural); setDetalheRural(f.detalhe_rural)
+    setCarrinho(p.itens.map(i => {
+      const adicionais = (i.adicionais ?? []).map(a => ({ id: a.id, nome: a.nome, preco: Number(a.preco) }))
+      return { key: `${i.produto_id}|${adicionais.map(a => a.id).sort().join(",")}|${i.observacao ?? ""}`, produto_id: i.produto_id, nome: i.nome, preco: Number(i.preco), quantidade: i.quantidade, adicionais, observacao: i.observacao ?? "" }
+    }))
+    setFormaPgto((p.forma_pagamento ?? "") as typeof formaPgto)
+    setTipoMaquininha((p.tipo_cartao_entrega ?? "") as typeof tipoMaquininha)
+    if (p.forma_pagamento_2) { setDividir(true); setFormaPgto2(p.forma_pagamento_2 as typeof formaPgto2); setValor1(p.valor_pagamento_1 != null ? p.valor_pagamento_1.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "") }
+    if (p.troco_para) { setPrecisaTroco(true); setTrocoPara(p.troco_para.toLocaleString("pt-BR", { minimumFractionDigits: 2 })) }
+    setFretePagoPor(f.frete_pago_por)
+    setEditando({ id: p.id, codigo: p.codigo, status: p.status, regra, taxa: p.taxa_entrega, lat: p.lat_entrega, lng: p.lng_entrega, cidade: f.cidade, bairro: f.bairro, zona: f.zona_rural })
+    setSucesso(false); setUltimoPedido(null)
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+  function sairDaEdicao() { setEditando(null); limparForm() }
 
   // Fecha dropdowns ao clicar fora
   useEffect(() => {
@@ -555,6 +606,7 @@ export default function EntregaAvulsaPage() {
   // Pino opcional (Lucas, 21/11/2026): com a rua achada no mapa, o frete usa esse ponto; o pino só ajusta.
   // Sem rua achada, ou em zona rural, o pino continua obrigatório.
   const coordsEntrega = pinConfirmado && pinCoords ? pinCoords : enderecoCoords
+  coordsEntregaRef.current = coordsEntrega
 
   // Município sem campo na busca por rua (lojista 21/11: "pede o município e não tem onde pôr").
   // Sai do ponto no mapa (reverse) e, sem ponto, da cidade da loja.
@@ -718,6 +770,81 @@ export default function EntregaAvulsaPage() {
       }).slice(0, 6)
     : clientes.slice(0, 6)
 
+  // Mesmo corpo para criar e para editar
+  function corpoDoForm(trocoNum: number) {
+    return {
+          cliente_nome:  form.cliente_nome,
+          cliente_tel:   form.cliente_tel,
+          endereco:      [endCompl.trim(), endNumero.trim()].filter(Boolean).join(", "),
+          referencia:    endRef2.trim(),
+          forma_pagamento: formaPgto,
+          forma_pagamento_2: pgDividido ? formaPgto2 : null,
+          valor_pagamento_1: pgDividido ? valor1Num : null,
+          frete_pago_por: fretePagoPor,
+          tipo_maquininha: usaForma("maquininha") ? tipoMaquininha : null,
+          troco_para:    usaForma("dinheiro") && precisaTroco ? trocoNum : null,
+          itens:         carrinho.map(i => ({ produto_id: i.produto_id, quantidade: i.quantidade, adicionais: i.adicionais.map(a => a.id), observacao: i.observacao })),
+          cidade:        cidadeFinal,
+          bairro:        endBairro.trim(),
+          observacao:    [zonaRural ? `🚜 Zona rural / estrada de chão — Como chegar: ${detalheRural.trim()}` : "", form.observacao].filter(Boolean).join(" | "),
+          zona_rural:    zonaRural === true,
+          cliente_lat:   coordsEntrega!.lat,
+          cliente_lng:   coordsEntrega!.lng,
+          detalhe_rural: zonaRural ? detalheRural.trim() : "",
+    }
+  }
+
+  // Edição: 1º confere os valores no servidor (taxa nova se o endereço mudou), depois grava
+  async function salvarEdicao(corpo: Record<string, unknown>, taxaConfirmada?: number) {
+    if (!editando) return
+    setEnviando(true)
+    try {
+      if (taxaConfirmada == null) {
+        const r = await fetch("/api/loja/pedido-loja", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...corpo, id: editando.id, simular: true }) })
+        const j = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(j.error || "Não foi possível conferir o pedido.")
+        if (j.taxa_mudou) { setJanela({ tipo: "taxa", taxaAtual: j.taxa_atual, taxaNova: j.taxa_nova, totalNovo: j.total }); pendente.current = corpo; return }
+      }
+      const r = await fetch("/api/loja/pedido-loja", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...corpo, id: editando.id, taxa_confirmada: taxaConfirmada }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { if (j.taxa_nova != null) { setJanela({ tipo: "taxa", taxaAtual: editando.taxa, taxaNova: j.taxa_nova }); pendente.current = corpo; return } throw new Error(j.error || "Não foi possível salvar.") }
+      setEditando(null); limparForm(); setJanela(null)
+      setAviso(j.sem_mudanca ? "Nada mudou no pedido." : "Pedido atualizado com sucesso!")
+      await carregarAvulsos()
+    } catch (err: any) {
+      alert(err.message)
+    } finally {
+      setEnviando(false)
+    }
+  }
+  const pendente = useRef<Record<string, unknown> | null>(null)
+
+  async function excluirAvulso(p: AvulsoLista) {
+    setEnviando(true)
+    try {
+      const r = await fetch("/api/loja/pedido-loja", { method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || "Não foi possível excluir.")
+      setJanela(null)
+      if (editando?.id === p.id) sairDaEdicao()
+      setAviso("Pedido excluído com sucesso!")
+      await carregarAvulsos()
+    } catch (err: any) { alert(err.message) } finally { setEnviando(false) }
+  }
+
+  // Motoboy já saiu com o pedido: só nome, telefone, referência e observação
+  async function salvarParcial(p: AvulsoLista, d: { cliente_nome: string; cliente_tel: string; referencia: string; observacao: string }) {
+    setEnviando(true)
+    try {
+      const r = await fetch("/api/loja/pedido-loja", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, ...d }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || "Não foi possível salvar.")
+      setJanela(null)
+      setAviso(j.sem_mudanca ? "Nada mudou no pedido." : "Pedido atualizado com sucesso!")
+      await carregarAvulsos()
+    } catch (err: any) { alert(err.message) } finally { setEnviando(false) }
+  }
+
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
     if (!loja_id) return
@@ -742,6 +869,7 @@ export default function EntregaAvulsaPage() {
     if (usaForma("maquininha") && !tipoMaquininha) { alert("Informe se a maquininha é crédito ou débito"); return }
     const trocoNum = parseFloat(trocoPara.replace(/\./g, "").replace(",", "."))
     if (usaForma("dinheiro") && precisaTroco && !(trocoNum > valorEmDinheiro)) { alert(`Informe um valor de troco maior que o valor em dinheiro (${brl(valorEmDinheiro)})`); return }
+    if (editando) { await salvarEdicao(corpoDoForm(trocoNum)); return }
     // Abre a janela do cupom AGORA (ainda dentro do clique) — senão o navegador bloqueia.
     const janelaCupom = ehIOS() ? null : window.open("", "_blank", "width=420,height=600,menubar=no,toolbar=no")
     setEnviando(true)
@@ -750,25 +878,7 @@ export default function EntregaAvulsaPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          cliente_nome:  form.cliente_nome,
-          cliente_tel:   form.cliente_tel,
-          endereco:      [endCompl.trim(), endNumero.trim()].filter(Boolean).join(", "),
-          referencia:    endRef2.trim(),
-          forma_pagamento: formaPgto,
-          forma_pagamento_2: pgDividido ? formaPgto2 : null,
-          valor_pagamento_1: pgDividido ? valor1Num : null,
-          frete_pago_por: fretePagoPor,
-          tipo_maquininha: usaForma("maquininha") ? tipoMaquininha : null,
-          troco_para:    usaForma("dinheiro") && precisaTroco ? trocoNum : null,
-          itens:         carrinho.map(i => ({ produto_id: i.produto_id, quantidade: i.quantidade, adicionais: i.adicionais.map(a => a.id), observacao: i.observacao })),
-          cidade:        cidadeFinal,
-          bairro:        endBairro.trim(),
-          observacao:    [zonaRural ? `🚜 Zona rural / estrada de chão — Como chegar: ${detalheRural.trim()}` : "", form.observacao].filter(Boolean).join(" | "),
-          zona_rural:    zonaRural === true,
-          cliente_lat:   coordsEntrega.lat,
-          cliente_lng:   coordsEntrega.lng,
-        }),
+        body: JSON.stringify(corpoDoForm(trocoNum)),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
@@ -846,15 +956,26 @@ export default function EntregaAvulsaPage() {
           Loja
         </p>
         <h1 style={{ fontSize: 22, fontWeight: 900, color: "var(--grafite)", letterSpacing: "-0.3px" }}>
-          Novo pedido
+          {editando ? `Editar pedido #${editando.codigo}` : "Novo pedido"}
         </h1>
         <p style={{ fontSize: 13, color: "var(--suave)", marginTop: 3 }}>
           Para pedidos recebidos fora do app (WhatsApp, telefone etc.). O pedido vai para "Em preparo" no painel de Pedidos — quando ficar pronto, chame o motoboy por lá.
         </p>
       </div>
 
+      <AvulsosRecentes pedidos={avulsos} editandoId={editando?.id ?? null} onEditar={abrirEdicao} onExcluir={p => setJanela({ tipo: "excluir", pedido: p })} />
+
+      {editando && (
+        <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 12, background: "var(--pequi-claro)", border: "1.5px solid #F5D77A", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <p style={{ fontSize: 13, fontWeight: 700, color: "#7A5A00", margin: 0, lineHeight: 1.45 }}>
+            Você está editando o pedido #{editando.codigo}. Ao salvar, o mesmo pedido é atualizado, sem criar outro.{editando.regra.aviso ? ` ${editando.regra.aviso}` : ""}
+          </p>
+          <button type="button" onClick={sairDaEdicao} style={{ minHeight: 40, padding: "0 14px", borderRadius: 10, border: "1.5px solid #E2C35A", background: "white", fontWeight: 800, fontSize: 13, color: "var(--grafite)", cursor: "pointer" }}>Cancelar edição</button>
+        </div>
+      )}
+
       {/* Busca de cliente salvo */}
-      {clientes.length > 0 && (
+      {clientes.length > 0 && !editando && (
         <div ref={buscaRef} style={{ position: "relative", marginBottom: 16 }}>
           <p style={labelStyle}>Buscar cliente salvo</p>
           <div style={{ position: "relative" }}>
@@ -1180,7 +1301,7 @@ export default function EntregaAvulsaPage() {
             background: "var(--folha-claro)", border: "1px solid #BBF7D0", borderRadius: 8, padding: "8px 12px",
           }}>
             <p style={{ fontSize: 12, color: "var(--folha)", margin: 0 }}>
-              Taxa de entrega: <strong>R$ {taxaInfo.taxa.toFixed(2).replace(".", ",")}</strong>
+              Taxa de entrega: <strong>R$ {(lugarOriginal ? taxaUsada : taxaInfo.taxa).toFixed(2).replace(".", ",")}</strong>
               {zonaRural === null && <span style={{ opacity: 0.75 }}> (falta responder zona rural)</span>}
               {zonaRural === true && <span style={{ opacity: 0.85 }}> (já com o adicional da zona rural: R$ 5,00 + R$ 1,00 por km acima de 5 km)</span>}
             </p>
@@ -1416,7 +1537,7 @@ export default function EntregaAvulsaPage() {
               <span>Produtos</span><span>{brl(subtotalCarrinho)}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--suave)", marginBottom: 6 }}>
-              <span>Taxa de entrega{fretePagoPor === "loja" ? " (paga pela loja)" : ""}</span><span style={{ textDecoration: fretePagoPor === "loja" && taxaInfo ? "line-through" : "none" }}>{taxaInfo ? brl(taxaInfo.taxa) : calculandoTaxa ? "calculando…" : "informe o endereço"}</span>
+              <span>Taxa de entrega{fretePagoPor === "loja" ? " (paga pela loja)" : ""}</span><span style={{ textDecoration: fretePagoPor === "loja" && taxaInfo ? "line-through" : "none" }}>{lugarOriginal ? brl(taxaUsada) : taxaInfo ? brl(taxaInfo.taxa) : calculandoTaxa ? "calculando…" : "informe o endereço"}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, fontWeight: 900, color: "var(--grafite)", borderTop: "1px solid var(--linha)", paddingTop: 6 }}>
               <span>Total do cliente</span><span>{brl(totalPedido)}</span>
@@ -1445,9 +1566,20 @@ export default function EntregaAvulsaPage() {
           fontWeight: 800, fontSize: 14, cursor: enviando ? "not-allowed" : "pointer",
           boxShadow: enviando ? "none" : "0 4px 16px rgba(215,38,30,0.35)",
         }}>
-          {enviando ? "Criando pedido…" : "Criar pedido e imprimir cupom"}
+          {editando ? (enviando ? "Salvando…" : "Salvar alterações") : enviando ? "Criando pedido…" : "Criar pedido e imprimir cupom"}
         </button>
       </form>
+
+      {janela && (
+        <JanelaAvulso tipo={janela.tipo} pedido={janela.pedido} taxaAtual={janela.taxaAtual} taxaNova={janela.taxaNova} totalNovo={janela.totalNovo} ocupado={enviando}
+          onFechar={() => { if (!enviando) setJanela(null) }}
+          onConfirmarExclusao={() => janela.pedido && excluirAvulso(janela.pedido)}
+          onConfirmarTaxa={() => { const c = pendente.current; if (c && janela.taxaNova != null) salvarEdicao(c, janela.taxaNova) }}
+          onSalvarParcial={d => janela.pedido && salvarParcial(janela.pedido, d)} />
+      )}
+      {aviso && (
+        <div role="status" style={{ position: "fixed", left: "50%", bottom: "calc(24px + env(safe-area-inset-bottom, 0px))", transform: "translateX(-50%)", zIndex: 210, background: "var(--folha)", color: "white", fontWeight: 800, fontSize: 14, padding: "12px 18px", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,.2)", maxWidth: "calc(100% - 32px)" }}>{aviso}</div>
+      )}
 
       {/* Clientes salvos, com busca por nome, telefone ou endereço */}
       {clientes.length > 0 && (() => {
