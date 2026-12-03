@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { responder, boasVindas, falar, ASSUNTOS, type Conversa } from "@/lib/suporteRobo"
+import { avisarSuporteWhats } from "@/lib/avisoSuporteWhats"
 
 const sbAdmin = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } })
 
@@ -70,9 +71,11 @@ export async function POST(req: NextRequest) {
     if (!bt) return NextResponse.json({ error: "Opção inválida" }, { status: 400 })
     await falar(sb, conv, "cliente", bt?.texto ?? valor)
     await responder(sb, conv, { botao: valor })
+    await avisarSuporteWhats(sb, conv, bt?.texto ?? valor)
   } else {
     await falar(sb, conv, "cliente", valor)
     await responder(sb, conv, { texto: valor })
+    await avisarSuporteWhats(sb, conv, valor)
   }
   return NextResponse.json({ conversa: { id: conv.id, estado: conv.estado }, mensagens: await mensagens(sb, conv.id) })
 }
