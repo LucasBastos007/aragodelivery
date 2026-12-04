@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
       const [b, reg, { data: l }] = await Promise.all([borderoLoja(sb, id, c), borderoAtual(sb, "loja", id, c.ini > "2026-10-16" ? c.ini : "2026-10-16"), sb.from("lojas").select("telefone").eq("id", id).single()])
       return NextResponse.json({ bordero: b, registro: reg, telefone: (l as any)?.telefone ?? null })
     }
-    const [b, reg, { data: m }] = await Promise.all([borderoMotoboy(sb, id), borderoAtual(sb, "motoboy", id), sb.from("motoboys").select("telefone").eq("id", id).single()])
+    const [b, reg, { data: m }] = await Promise.all([borderoMotoboy(sb, id, ciclo ? cicloDe(ciclo).fim : undefined), borderoAtual(sb, "motoboy", id), sb.from("motoboys").select("telefone").eq("id", id).single()])
     return NextResponse.json({ bordero: b, registro: reg, telefone: (m as any)?.telefone ?? null })
   } catch (e: any) { return NextResponse.json({ error: e?.message ?? "Não foi possível montar o borderô." }, { status: 500 }) }
 }
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     const { data: pg } = await sb.from("movimentos_financeiros").select("id").eq("loja_id", id).eq("tipo", "repasse").is("cancelado_em", null).or(`externo_id.eq.${tag},motivo.like.%[${tag}]%`).limit(1)
     if (pg?.length) return NextResponse.json({ error: "O repasse desse ciclo já foi pago." }, { status: 409 })
   }
-  const b = tipo === "loja" ? await borderoLoja(sb, id, cicloDe(ciclo_ini)) : await borderoMotoboy(sb, id)
+  const b = tipo === "loja" ? await borderoLoja(sb, id, cicloDe(ciclo_ini)) : await borderoMotoboy(sb, id, ymd(ciclo_ini) ? cicloDe(ciclo_ini).fim : undefined)
   if (!(b.valor > 0)) return NextResponse.json({ error: "Nada a receber pra mandar conferir." }, { status: 422 })
   // Um borderô aberto por vez: o envio novo substitui o anterior que ainda não foi pago
   const ant = await borderoAtual(sb, tipo, id, b.periodo_ini)

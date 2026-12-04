@@ -126,7 +126,7 @@ export default function RepassesPage() {
   async function abrirBordero(tipo: "loja" | "motoboy", id: string) {
     setCarregandoB(id); setMsg(null)
     try {
-      const r = await fetch(`/api/admin/bordero?tipo=${tipo}&id=${id}${tipo === "loja" ? `&ciclo=${c.ini}` : ""}`, { credentials: "include" }); const j = await r.json()
+      const r = await fetch(`/api/admin/bordero?tipo=${tipo}&id=${id}&ciclo=${c.ini}`, { credentials: "include" }); const j = await r.json()
       if (!r.ok) throw new Error(j.error ?? "Não foi possível montar o borderô.")
       setAberto({ b: j.bordero, registro: j.registro, telefone: j.telefone })
     } catch (e: any) { setMsg({ t: e.message, ok: false }) }

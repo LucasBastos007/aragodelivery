@@ -57,20 +57,24 @@ export async function borderoLoja(sb: SupabaseClient, lojaId: string, c: Ciclo):
     avulsas: r.avulsas, qtdAvulsas: r.qtdAvulsas, ajustes: r.ajustes, ajustesLista: r.ajustesLista, adiantado: ad.total, valor: Math.max(0, r2(r.liquido - ad.total)), saldo: r2(r.liquido - ad.total) }
 }
 
-export async function borderoMotoboy(sb: SupabaseClient, motoboyId: string): Promise<BorderoMb> {
-  const hoje = ymdBrt()
+export async function borderoMotoboy(sb: SupabaseClient, motoboyId: string, ateCiclo?: string): Promise<BorderoMb> {
+  // Fechamento de sexta vai só até quinta (fim do ciclo), pedido da Amanda em 04/12/2026: as entregas
+  // de hoje ficam pro próximo borderô. Os pagamentos já feitos contam todos (até hoje).
+  const hojeReal = ymdBrt(), hoje = ateCiclo && ateCiclo < hojeReal ? ateCiclo : hojeReal
   const [linhas, saldos, { data: avs }, { data: mb }, { data: lojas }, { data: abertos }] = await Promise.all([
     linhasCarteira(sb, DESTINACOES_DESDE, hoje), saldoMotoboys(sb, hoje),
     sb.from("entregas_avulsas").select("codigo,loja_id,taxa_entrega,criado_em").eq("motoboy_id", motoboyId).eq("status", "entregue").gte("criado_em", iniUtc(DESTINACOES_DESDE)),
     sb.from("motoboys").select("nome").eq("id", motoboyId).single(), sb.from("lojas").select("id,nome"),
     sb.from("saques").select("valor").eq("tipo", "motoboy").eq("motoboy_id", motoboyId).eq("status", "solicitado"),
   ])
+  const real = hoje !== hojeReal ? (await saldoMotoboys(sb, hojeReal)).find(x => x.id === motoboyId) : null
   const L = new Map((lojas ?? []).map((l: any) => [l.id, l.nome as string]))
   const lista: LinhaBorderoMb[] = [
     ...linhas.filter(l => l.motoboy_id === motoboyId && l.mb > 0).map(l => ({ codigo: l.codigo, dia: l.dia, loja: L.get(l.loja_id) ?? "Loja", ganho: r2(l.mb), avulsa: false })),
-    ...((avs ?? []) as any[]).map(a => ({ codigo: a.codigo ?? "avulsa", dia: ymdBrt(new Date(a.criado_em)), loja: L.get(a.loja_id) ?? "Loja", ganho: r2(ganhoMotoboy(Number(a.taxa_entrega ?? 0), a.criado_em)), avulsa: true })),
+    ...((avs ?? []) as any[]).filter(a => ymdBrt(new Date(a.criado_em)) <= hoje).map(a => ({ codigo: a.codigo ?? "avulsa", dia: ymdBrt(new Date(a.criado_em)), loja: L.get(a.loja_id) ?? "Loja", ganho: r2(ganhoMotoboy(Number(a.taxa_entrega ?? 0), a.criado_em)), avulsa: true })),
   ].sort((a, b) => a.dia.localeCompare(b.dia))
-  const s = saldos.find(x => x.id === motoboyId)
+  const s0 = saldos.find(x => x.id === motoboyId)
+  const s = s0 && real ? { ...s0, pago: real.pago, compensado: real.compensado, pendente: r2(s0.pendente - (real.pago - s0.pago) - (real.compensado - s0.compensado)) } : s0
   const reservado = r2(((abertos ?? []) as any[]).reduce((t, x) => t + Number(x.valor ?? 0), 0))
   const valor = r2(Math.max(0, (s?.pendente ?? 0) - reservado))
   const completo: BorderoMb = { tipo: "motoboy", id: motoboyId, nome: (mb as any)?.nome ?? "Motoboy", periodo_ini: DESTINACOES_DESDE, periodo_fim: hoje, linhas: lista,
@@ -87,6 +91,7 @@ export async function borderoMotoboy(sb: SupabaseClient, motoboyId: string): Pro
   for (const l of lista) soma(credito, l.dia, l.ganho)
   for (const m of (movs ?? []) as any[]) {
     const d = ymdBrt(new Date(m.ocorrido_em)), v = Number(m.valor ?? 0)
+    if (d > hoje) continue
     if (m.tipo === "bonus" || m.tipo === "ajuste_credito") { soma(bonusDia, d, v); soma(credito, d, v) } else { soma(descDia, d, v); soma(credito, d, -v) }
   }
   const quitado = completo.pago + completo.compensado
