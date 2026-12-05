@@ -38,6 +38,7 @@ export default function Mapa({ motoboys, sos, ativas, lojas, altura }: { motoboy
     import("leaflet").then(L => {
       if (!vivo || mapa.current || !div.current) return
       mapa.current = L.map(div.current, { zoomControl: true, attributionControl: true }).setView(CENTRO, 14)
+      mapa.current.attributionControl.setPrefix(false) // sem o link "Leaflet" no canto (05/12/2026)
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", maxZoom: 19 }).addTo(mapa.current)
       desenhar(L)
     })

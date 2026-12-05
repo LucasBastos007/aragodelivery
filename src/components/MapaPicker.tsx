@@ -34,6 +34,8 @@ export default function MapaPicker({ lat, lng, onMove }: Props) {
       // mudava o ponto de entrega sem ninguém arrastar (teste da avulsa, 21/11/2026)
       const map = L.map(divRef.current, { zoomControl: true, scrollWheelZoom: "center", doubleClickZoom: "center", touchZoom: "center" })
         .setView([lat, lng], 17)
+      // Sem o link "Leaflet" no canto: o toque sem querer abria o site deles (aviso sobre a guerra na Ucrânia). Fica só o crédito do OpenStreetMap (05/12/2026)
+      map.attributionControl.setPrefix(false)
 
       const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
