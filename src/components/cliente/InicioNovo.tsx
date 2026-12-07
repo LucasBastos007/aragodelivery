@@ -15,6 +15,8 @@ import { vitrineHome } from "@/lib/cardapio"
 import { precoExibicao, brl } from "@/lib/precoExibicao"
 import { maisPedidos } from "@/lib/maisPedidos"
 import type { Loja } from "@/types"
+import { natalAtivo } from "@/lib/natal"
+import { LuzesNatal } from "@/components/NatalEfeitos"
 
 type Prod = { id: string; loja_id: string; nome: string; descricao: string | null; preco: number; preco_antigo?: number | null; categoria_id?: string | null; ncm?: string | null; ordem?: number | null; foto_url: string | null; adicionais: unknown; dias_semana?: number[] | null }
 
@@ -86,6 +88,9 @@ export default function InicioNovo({ lojas, loading, logado, endereco, onEnderec
   const toqueX = useRef(0)
   const agora = useMemo(agoraBrt, [])
   const per = PERIODOS[periodoAgora(agora.hora)]
+  // Natal: decide no aparelho (data de Brasília ou ?natal=1 pra conferir), depois de montar pra não piscar
+  const [natal, setNatal] = useState(false)
+  useEffect(() => { setNatal(natalAtivo()) }, [])
 
   // Produtos com foto das lojas abertas: só leitura, pra vitrine "Pra matar a fome agora"
   const abertasIds = useMemo(() => lojas.filter(l => l.aberto).map(l => l.id).sort().join(","), [lojas])
@@ -198,6 +203,8 @@ export default function InicioNovo({ lojas, loading, logado, endereco, onEnderec
   const liveNoAr = Date.now() < Date.parse("2026-11-17T22:30:00-03:00")
   const slides: Slide[] = [
     ...(liveNoAr ? [{ foto: "/banners/live-instagram-2.jpg", alt: "Live hoje às 20h30 no Instagram do Chegô, com sorteio e brinde. Seguir @appchegodelivery", href: "https://www.instagram.com/appchegodelivery/", externo: true }] : []),
+    // Natal (proposta 05/12/2026): arte do Chegô de Natal na frente; o toque desce pra lista de lojas
+    ...(natal ? [{ foto: "/banners/natal-chego.jpg", alt: "Natal no Chegô: a ceia, a sobremesa e o presente das lojas da cidade, entregues na sua porta. Pedir agora" }] : []),
     { foto: "/banners/home-1.jpg", alt: "Aragoiânia tem um jeitinho que só a gente entende. E agora tem um delivery feito para chamar de nosso. Explorar lojas" },
     { foto: "/banners/home-3.jpg", alt: "Petiscaria Tábua dos Sabores: tem sabor que conquista e que vira tradição. Fazer meu pedido", href: petiscaria ? `/restaurante/${petiscaria.id}` : undefined },
     // Artes das lojas (enviadas pelo Lucas em 30/11/2026): o toque abre a loja
@@ -234,10 +241,12 @@ export default function InicioNovo({ lojas, loading, logado, endereco, onEnderec
   }
 
   return (
-    <div className="cn" style={{ paddingBottom: 96 }}>
+    <div className={`cn${natal ? " natal" : ""}`} style={{ paddingBottom: 96 }}>
       <div className="if-cab">
         <div className="if-linha">
-          <img className="if-logo" src="/logo-chego-transparente.png" alt="Chegô" />
+          {natal
+            ? <img className="if-logo nt-logo" src="/logo-chego-natal.png" alt="Chegô" />
+            : <img className="if-logo" src="/logo-chego-transparente.png" alt="Chegô" />}
           <button className="if-end" onClick={onEndereco} aria-label="Trocar endereço"><IcPino /><span>{endereco}</span> ▾</button>
           {logado
             ? <Link className="if-sino" href="/cliente/notificacoes" aria-label="Notificações"><IcSino /></Link>
@@ -246,6 +255,7 @@ export default function InicioNovo({ lojas, loading, logado, endereco, onEnderec
         <div className="if-abas" role="tablist">
           {ABAS.map(([k, n]) => <button key={k} role="tab" aria-selected={aba === k} onClick={() => { setAba(k); if (k !== "inicio") irParaLojas() }}>{n}</button>)}
         </div>
+        {natal && <><span className="nt-neve" aria-hidden="true" /><LuzesNatal /></>}
       </div>
 
       <Link className="if-busca" href="/busca"><IcBusca /> Buscar item ou loja</Link>

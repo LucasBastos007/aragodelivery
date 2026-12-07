@@ -20,6 +20,8 @@ import { cardapioDaLoja } from "@/lib/cardapio"
 import { LOJA_PUB } from "@/lib/colunasPublicas"
 import { useCart } from "@/lib/cart"
 import { SacolaFlutuante } from "@/components/SacolaFlutuante"
+import { PresenteCaindo, LuzesNatal } from "@/components/NatalEfeitos"
+import { useNatal } from "@/lib/natal"
 import { useClienteAuth } from "@/lib/auth-cliente"
 import { categoriaAtivaAgora, produtoDisponivelAgora } from "@/lib/sugestaoBebidas"
 import { maisPedidos } from "@/lib/maisPedidos"
@@ -238,6 +240,7 @@ function ProdutoModal({ prod, loja, onClose, onAdd }: {
 // ── Página ─────────────────────────────────────────────────────────────────
 
 function RestauranteConteudo() {
+  const natal = useNatal()
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const params = useSearchParams()
@@ -519,7 +522,7 @@ function RestauranteConteudo() {
   }
 
   return (
-    <div className="cn loja-nova" style={{ paddingBottom: cartCount > 0 ? 110 : 30 }}>
+    <div className={`cn loja-nova${natal ? " natal" : ""}`} style={{ paddingBottom: cartCount > 0 ? 110 : 30 }}>
       {modalProd && (
         <ProdutoModal
           prod={modalProd} loja={loja}
@@ -542,6 +545,7 @@ function RestauranteConteudo() {
 
       <div className="capa">
         {capa && <img src={capa} alt="" />}
+        {natal && <><span className="nt-neve" aria-hidden="true" /><span className="nt-fio-capa"><LuzesNatal /></span></>}
         <div className="acoes">
           <button className="voltar" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Voltar"><IcVoltar /></button>
           <span style={{ display: "flex", gap: 8 }}>
@@ -552,6 +556,7 @@ function RestauranteConteudo() {
       </div>
 
       <div className="loja-cab">
+        {natal && <img className="nt-gorro-loja" src="/gorro-natal.svg" alt="" aria-hidden="true" />}
         <LogoComSelo black={blackAtiva() && lojaBlack(loja.id)} tam={26}>{loja.logo_url ? <img className="logo" src={loja.logo_url} alt="" /> : <span className="logo" />}</LogoComSelo>
         <div className="nome">
           <h1 className="h1" style={{ fontSize: 26 }}>{loja.nome}</h1>
@@ -686,7 +691,7 @@ function RestauranteConteudo() {
 }
 
 export default function RestaurantePage() {
-  return <Suspense><RestauranteConteudo /></Suspense>
+  return <Suspense><RestauranteConteudo /><PresenteCaindo /></Suspense>
 }
 
 

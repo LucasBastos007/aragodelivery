@@ -633,3 +633,49 @@
 .cn .logo-wrap.grande>.off-black{top:-8px;right:-14px;font-size:12px;padding:3px 7px;border-radius:9px}
 .cn .logo-wrap>.off-black{right:auto;left:50%;transform:translateX(-50%);top:-7px}
 .cn .logo-wrap.grande>.off-black{right:auto;left:50%;top:-10px}
+
+/* ── Natal (proposta 05/12/2026): só com .natal na raiz; liga de 08/12 a 06/01 ── */
+.cn.natal{--noite:#0F4D2C;--noite-esc:#0A3A20}
+.cn.natal .if-cab{background:var(--noite);padding-bottom:0}
+.cn.natal .if-end,.cn.natal .if-sino{color:#fff}
+.cn.natal .if-end svg{color:var(--pequi)}
+.cn.natal .if-abas{border-bottom-color:rgba(255,255,255,.16)}
+.cn.natal .if-abas button{color:rgba(255,255,255,.62)}
+.cn.natal .if-abas button[aria-selected=true]{color:#fff;border-bottom:3px solid transparent;
+  border-image:repeating-linear-gradient(-45deg,var(--pimenta) 0 6px,#fff 6px 12px) 3}
+.cn.natal .nt-logo{position:relative;flex:none;display:block}
+.cn.natal .nt-logo .if-logo{filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.cn.natal .nt-gorro{position:absolute;width:30px;height:26px;left:-10px;top:-9px;transform:rotate(-16deg)}
+.cn.natal .nt-luzes{display:block;width:calc(100% + 32px);height:22px;margin:-3px -16px -12px;position:relative;z-index:2;pointer-events:none}
+.cn.natal .nt-bulbo{animation:ntPisca 2.2s ease-in-out infinite alternate}
+@keyframes ntPisca{0%{opacity:1}70%{opacity:.85}100%{opacity:.35}}
+.cn.natal .if-cab{overflow:visible;isolation:isolate}
+.cn.natal .nt-neve{position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.55;
+  background-image:radial-gradient(1.6px 1.6px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 80px 70px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 140px 20px,#fff 50%,transparent 51%),radial-gradient(1px 1px at 190px 90px,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 250px 50px,#fff 50%,transparent 51%),radial-gradient(1.8px 1.8px at 320px 10px,#fff 50%,transparent 51%);
+  background-size:340px 120px;animation:ntNeve 9s linear infinite}
+@keyframes ntNeve{from{background-position:0 0}to{background-position:40px 120px}}
+@media (prefers-reduced-motion:reduce){.cn.natal .nt-bulbo,.cn.natal .nt-neve{animation:none}}
+.cn.natal .if-busca{margin-top:20px}
+.cn.natal .if-tit .periodo{color:var(--folha)}
+
+/* ── Natal, parte 2 (05/12/2026): logo com gorro, loja e acompanhamento ── */
+.cn.natal .if-logo.nt-logo{width:72px;margin:-6px -4px -2px -4px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.cn.loja-nova.natal .capa::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,58,32,.55) 0%,rgba(10,58,32,0) 45%);pointer-events:none}
+.cn.loja-nova.natal .capa .nt-neve,.cn.acomp-novo.natal .acomp-topo .nt-neve{position:absolute;inset:0;z-index:1;opacity:.8;pointer-events:none;
+  background-image:radial-gradient(1.8px 1.8px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(1.3px 1.3px at 80px 70px,#fff 50%,transparent 51%),radial-gradient(2.4px 2.4px at 140px 20px,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 190px 90px,#fff 50%,transparent 51%),radial-gradient(1.6px 1.6px at 250px 50px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 320px 10px,#fff 50%,transparent 51%);
+  background-size:340px 120px;animation:ntNeve 9s linear infinite}
+.cn.loja-nova.natal .nt-fio-capa{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:2;pointer-events:none}
+.cn.loja-nova.natal .nt-fio-capa .nt-luzes,.cn.acomp-novo.natal .nt-fio-topo .nt-luzes{width:100%;margin:0;height:22px}
+.cn.natal .nt-luzes .nt-bulbo{animation:ntPisca 2.2s ease-in-out infinite alternate}
+.cn.loja-nova.natal .capa .acoes{z-index:3}
+.cn.loja-nova.natal .loja-cab{position:relative}
+.cn.loja-nova.natal .nt-gorro-loja{position:absolute;left:0;top:-22px;width:64px;transform:rotate(-20deg);z-index:5;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));pointer-events:none}
+.cn.loja-nova.natal .abas-cat button[aria-current=true]{background:var(--noite,#0F4D2C)}
+.cn.loja-nova.natal .loja-cab::after{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:26px 26px 0 0;background:repeating-linear-gradient(-45deg,var(--pimenta) 0 10px,#fff 10px 20px);opacity:.9}
+.cn.acomp-novo.natal .acomp-topo{background:radial-gradient(120% 80% at 50% 120%,#1f6b42 0%,rgba(31,107,66,0) 60%),linear-gradient(180deg,#071a10,#0F4D2C);overflow:hidden}
+.cn.acomp-novo.natal .acomp-topo>*:not(.nt-neve):not(.nt-fio-topo){position:relative;z-index:2}
+.cn.acomp-novo.natal .nt-fio-topo{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);z-index:2;pointer-events:none}
+.cn.acomp-novo.natal .estrada .feito{background:repeating-linear-gradient(-45deg,var(--pimenta) 0 8px,#fff 8px 16px)}
+.cn.acomp-novo.natal .estrada .moto{position:absolute}
+.cn.acomp-novo.natal .nt-gorro-moto{position:absolute;width:26px;left:2px;top:-12px;transform:scaleX(-1) rotate(-20deg);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.cn.natal .nt-neve,.cn.natal .nt-luzes .nt-bulbo{animation:none}}

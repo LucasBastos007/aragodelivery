@@ -5,6 +5,8 @@ import { DESLOCAMENTO_MIN } from "@/lib/tempoEntrega"
 import { useEffect, useRef, useState } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
+import { useNatal } from "@/lib/natal"
+import { LuzesNatal } from "@/components/NatalEfeitos"
 import { supabase } from "@/lib/supabase"
 import { MOTOBOY_PUB, PEDIDO_PUB } from "@/lib/colunasPublicas"
 import type { Pedido, StatusPedido } from "@/types"
@@ -319,6 +321,7 @@ function ChatMotoboy({ pedidoId, nome, veiculo, onFechar }: { pedidoId: string; 
 }
 
 export default function AcompanhamentoPedido() {
+  const natal = useNatal()
   const { codigo } = useParams<{ codigo: string }>()
   const [pedido,   setPedido]   = useState<Pedido | null>(null)
   const [loading,  setLoading]  = useState(true)
@@ -356,6 +359,15 @@ export default function AcompanhamentoPedido() {
   const [entregasAntes,     setEntregasAntes]      = useState<number | null>(null)
 
   async function load() {
+    // Demonstração do Natal (05/12/2026): pedido inventado, só no computador do Lucas (localhost ou rede de casa).
+    // Em produção este código não encontra nada e segue o caminho normal.
+    if (codigo.toUpperCase() === "NATALDEMO" && /^(localhost|127\.0\.0\.1|192\.168\.)/.test(window.location.hostname)) {
+      setPedido({ id: "demo-natal", codigo: "NATALDEMO", status: "em_rota", criado_em: new Date(Date.now() - 25 * 60000).toISOString(), endereco_entrega: "Rua de exemplo, 10", total: 42.9, subtotal: 37.9, taxa_entrega: 5, forma_pagamento: "dinheiro", pago: true, motoboy_id: "demo-moto",
+        itens: [{ id: "i1", nome: "Prato Executivo", quantidade: 1, preco_unitario: 37.9, subtotal: 37.9 }],
+        loja: { nome: "Loja de exemplo", telefone: "", logo_url: null, tempo_min: 30, tempo_max: 45 },
+        motoboy: { id: "demo-moto", nome: "Entregador Exemplo", veiculo: "Moto", placa: "" } } as any)
+      setLoading(false); return
+    }
     const { data: rows, error } = await supabase
       .from("pedidos")
       .select(`${PEDIDO_PUB}, itens:itens_pedido(*), loja:lojas(nome, telefone, logo_url, tempo_min, tempo_max), motoboy:motoboys(${MOTOBOY_PUB})`)
@@ -588,8 +600,9 @@ export default function AcompanhamentoPedido() {
   const zap       = (num: string, texto: string) => `https://wa.me/${num}?text=${encodeURIComponent(texto)}`
 
   return (
-    <div className="cn acomp-novo">
+    <div className={`cn acomp-novo${natal ? " natal" : ""}`}>
       <div className={`acomp-topo ${cancelado ? "cancelado" : ""}`}>
+        {natal && !cancelado && <><span className="nt-neve" aria-hidden="true" /><span className="nt-fio-topo"><LuzesNatal /></span></>}
         <Link className="voltar" href="/" aria-label="Voltar" style={{ background: "rgba(255,255,255,.12)", color: "#fff", boxShadow: "none" }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </Link>
@@ -606,7 +619,7 @@ export default function AcompanhamentoPedido() {
             <div className="via" /><div className="tracos" />
             <div className="feito" style={{ width: `calc((100% - 48px) * ${POSICAO_MOTO[etapa] / 100})` }} />
             <div className="ponto" style={{ left: 24 }}>🏪</div><div className="ponto" style={{ left: "calc(100% - 24px)" }}>🏠</div>
-            <div className={`moto ${etapa === 3 ? "anda" : ""}`} style={{ left: `calc(24px + (100% - 48px) * ${POSICAO_MOTO[etapa] / 100})` }}>🛵</div>
+            <div className={`moto ${etapa === 3 ? "anda" : ""}`} style={{ left: `calc(24px + (100% - 48px) * ${POSICAO_MOTO[etapa] / 100})` }}>🛵{natal && <img className="nt-gorro-moto" src="/gorro-natal.svg" alt="" aria-hidden="true" />}</div>
             <span className="rot" style={{ left: 24 }}>{(loja?.nome ?? "Loja").length > 16 ? (loja?.nome ?? "").slice(0, 15) + "…" : loja?.nome ?? "Loja"}</span>
             <span className="rot" style={{ left: "calc(100% - 24px)" }}>Você</span>
           </div>
