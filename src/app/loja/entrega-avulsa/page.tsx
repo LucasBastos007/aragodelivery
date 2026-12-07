@@ -462,6 +462,41 @@ export default function EntregaAvulsaPage() {
   useEffect(() => { if (!loja_id) return; const t = setInterval(carregarAvulsos, 30_000); return () => clearInterval(t) }, [loja_id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 4000); return () => clearTimeout(t) }, [aviso])
 
+  // Rascunho da avulsa (Lucas/loja, 07/12/2026): a loja sai para aceitar um pedido e, ao voltar,
+  // o formulário estava em branco. Agora tudo o que foi preenchido fica guardado no aparelho
+  // por até 6 horas e volta sozinho; some quando a avulsa é chamada ou o formulário é limpo.
+  const rascunhoPronto = useRef(false)
+  const chaveRascunho = loja_id ? `chego_avulsa_rascunho_${loja_id}` : ""
+  useEffect(() => {
+    if (!chaveRascunho || rascunhoPronto.current) return
+    try {
+      const r = JSON.parse(localStorage.getItem(chaveRascunho) || "null")
+      if (r && Date.now() - (r.em ?? 0) < 6 * 3600_000) {
+        if (r.form) setForm(r.form)
+        if (typeof r.busca === "string") setBusca(r.busca)
+        if (Array.isArray(r.carrinho)) setCarrinho(r.carrinho)
+        setEndBusca(r.endBusca ?? ""); setEndBairro(r.endBairro ?? ""); setEndCompl(r.endCompl ?? ""); setEndRef2(r.endRef2 ?? "")
+        setBuscaRua(r.buscaRua ?? ""); setRuaEscolhida(r.ruaEscolhida ?? null); setEndNumero(r.endNumero ?? "")
+        setEndSelecionado(r.endSelecionado ?? null); setEnderecoManual(!!r.enderecoManual); setLocalSalvo(!!r.localSalvo)
+        setEnderecoCoords(r.enderecoCoords ?? null); setClienteCoords(r.clienteCoords ?? null); setLinkMaps(r.linkMaps ?? "")
+        setMapaAlvo(r.mapaAlvo ?? null); setPinCoords(r.pinCoords ?? null); setPinConfirmado(!!r.pinConfirmado)
+        setZonaRural(typeof r.zonaRural === "boolean" ? r.zonaRural : null); setDetalheRural(r.detalheRural ?? "")
+        setTaxaInfo(r.taxaInfo ?? null)
+        setFormaPgto(r.formaPgto ?? ""); setPrecisaTroco(!!r.precisaTroco); setTrocoPara(r.trocoPara ?? ""); setTipoMaquininha(r.tipoMaquininha ?? "")
+        setDividir(!!r.dividir); setFormaPgto2(r.formaPgto2 ?? ""); setValor1(r.valor1 ?? ""); setFretePagoPor(r.fretePagoPor ?? "cliente")
+      } else if (r) localStorage.removeItem(chaveRascunho)
+    } catch {}
+    rascunhoPronto.current = true
+  }, [chaveRascunho]) // eslint-disable-line
+  useEffect(() => {
+    if (!chaveRascunho || !rascunhoPronto.current || editando) return
+    const vazio = !form.cliente_nome && !form.cliente_tel && !form.observacao && !busca && carrinho.length === 0 && !endBusca && !buscaRua && !endBairro && !endCompl && !linkMaps && !formaPgto
+    try {
+      if (vazio) localStorage.removeItem(chaveRascunho)
+      else localStorage.setItem(chaveRascunho, JSON.stringify({ em: Date.now(), form, busca, carrinho, endBusca, endBairro, endCompl, endRef2, buscaRua, ruaEscolhida, endNumero, endSelecionado, enderecoManual, localSalvo, enderecoCoords, clienteCoords, linkMaps, mapaAlvo, pinCoords, pinConfirmado, zonaRural, detalheRural, taxaInfo, formaPgto, precisaTroco, trocoPara, tipoMaquininha, dividir, formaPgto2, valor1, fretePagoPor }))
+    } catch {}
+  }, [chaveRascunho, editando, form, busca, carrinho, endBusca, endBairro, endCompl, endRef2, buscaRua, ruaEscolhida, endNumero, endSelecionado, enderecoManual, localSalvo, enderecoCoords, clienteCoords, linkMaps, mapaAlvo, pinCoords, pinConfirmado, zonaRural, detalheRural, taxaInfo, formaPgto, precisaTroco, trocoPara, tipoMaquininha, dividir, formaPgto2, valor1, fretePagoPor])
+
   // Abre o pedido no mesmo formulário do cadastro, com tudo preenchido
   function abrirEdicao(p: AvulsoLista) {
     const regra = REGRA_AVULSA(p.status)
@@ -749,6 +784,7 @@ export default function EntregaAvulsaPage() {
   }
 
   function limparForm() {
+    try { if (chaveRascunho) localStorage.removeItem(chaveRascunho) } catch {}
     setFormaPgto(""); setPrecisaTroco(false); setTrocoPara(""); setTipoMaquininha("")
     setDividir(false); setFormaPgto2(""); setValor1(""); setFretePagoPor("cliente")
     setForm({ cliente_nome: "", cliente_tel: "", observacao: "" })
