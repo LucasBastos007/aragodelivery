@@ -7,7 +7,7 @@
 // (/api/pagamento/verificar), confirmar pagamento na mão (/api/admin/confirmar-pagamento-manual),
 // avulsas (/api/admin/avancar-avulsa, /api/escalada-avulsa) e excluir (/api/chego-ctrl/excluir-pedido),
 // que fica escondido em "Mais opções" pra não apagar pedido por engano.
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { PEDIDO_PUB } from "@/lib/colunasPublicas"
 import type { Pedido, StatusPedido } from "@/types"
@@ -87,26 +87,32 @@ export default function PedidosPage() {
   const [avisos, setAvisos] = useState<Record<string, { t: string; ok: boolean }>>({})
   const [ocupado, setOcupado] = useState<string | null>(null)
 
+  // Cada busca ganha um número; só a mais nova pode gravar na tela (datas digitadas pela metade
+  // disparavam buscas que terminavam depois e zeravam o total — 08/12/2026).
+  const buscaAtual = useRef(0)
+  const [carregando, setCarregando] = useState(false)
+
   async function load(per = periodo) {
+    const minha = ++buscaAtual.current
     const { inicio, fim } = rangeDatas(per, ci, cf)
+    if (per !== "hoje") setCarregando(true)
     // Busca em lotes de 1000 (o banco devolve no máximo 1000 por vez): período longo trazia só os
     // 1000 mais recentes e o total em R$ / contagem travavam (08/12/2026).
     const todosPedidos = async () => {
-      const out: any[] = []
-      for (let de = 0; de < 50_000; de += 1000) {
-        const { data, error } = await supabase.from("pedidos").select(`${PEDIDO_PUB}, loja:lojas(nome, telefone, logo_url), motoboy:motoboys(nome), itens:itens_pedido(*)`)
-          .gte("criado_em", inicio).lte("criado_em", fim).order("criado_em", { ascending: false }).order("id").range(de, de + 999)
-        if (error || !data) break
-        out.push(...data)
-        if (data.length < 1000) break
-      }
-      return { data: out }
+      const { count } = await supabase.from("pedidos").select("id", { count: "exact", head: true }).gte("criado_em", inicio).lte("criado_em", fim)
+      const n = Math.min(Math.max(count ?? 1000, 1), 50_000)
+      const lotes = await Promise.all(Array.from({ length: Math.ceil(n / 1000) }, (_, i) =>
+        supabase.from("pedidos").select(`${PEDIDO_PUB}, loja:lojas(nome, telefone, logo_url), motoboy:motoboys(nome), itens:itens_pedido(*)`)
+          .gte("criado_em", inicio).lte("criado_em", fim).order("criado_em", { ascending: false }).order("id").range(i * 1000, i * 1000 + 999)))
+      return { data: lotes.flatMap(l => l.data ?? []) }
     }
     const [{ data: ped }, { data: av }] = await Promise.all([
       todosPedidos(),
       ler<any[]>("avulsas", { desde: inicio, ate: fim, limit: 5000 }),
     ])
-    setPedidos((await comPii(ped as any[])) as Pedido[])
+    const completos = (await comPii(ped as any[])) as Pedido[]
+    if (minha !== buscaAtual.current) return // chegou uma busca mais nova
+    setPedidos(completos); setCarregando(false)
     const avl = av ?? []; setAvulsas(avl)
     const lIds = [...new Set(avl.map((a: any) => a.loja_id).filter(Boolean))], mIds = [...new Set(avl.map((a: any) => a.motoboy_id).filter(Boolean))]
     const [{ data: ls }, { data: ms }] = await Promise.all([
@@ -120,7 +126,7 @@ export default function PedidosPage() {
   }
 
   useEffect(() => {
-    if (periodo === "custom" && (!ci || !cf)) return
+    if (periodo === "custom" && (!ci || !cf || ci < "2025" || cf < "2025" || ci > cf)) return
     load(periodo)
     if (periodo === "hoje") { const iv = setInterval(() => load("hoje"), 8_000); return () => clearInterval(iv) }
   }, [periodo, ci, cf])
@@ -238,7 +244,7 @@ export default function PedidosPage() {
   return (
     <>
       <div className="pd-topo">
-        <div className="pd-resumo"><b className="num">{brl(ent.reduce((s, x) => s + x.total, 0))}</b><span>{ent.length} entregues de {pedidos.length} pedidos {periodo === "hoje" ? "hoje" : "no período"}</span></div>
+        <div className="pd-resumo" style={{ opacity: carregando ? 0.45 : 1 }}><b className="num">{brl(ent.reduce((s, x) => s + x.total, 0))}</b><span>{carregando ? "Carregando o período…" : `${ent.length} entregues de ${pedidos.length} pedidos ${periodo === "hoje" ? "hoje" : "no período"}`}</span></div>
         {online && (
           <div className="pd-resumo" title="Clientes com o app aberto nos últimos 2 minutos">
             <b className="num" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", background: "var(--folha)", boxShadow: "0 0 0 3px rgba(30,138,76,.18)" }} />{online.total} {online.total === 1 ? "pessoa" : "pessoas"} no app agora</b>
