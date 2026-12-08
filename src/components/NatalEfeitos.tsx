@@ -3,7 +3,8 @@
 // Detalhes de Natal fora da abertura (proposta de 05/12/2026, aguardando OK do Lucas).
 // NeveChegada: quando a abertura termina, cai um pouco de neve por cima do app e some sozinha.
 // PresenteCaindo: na página da loja, depois de um tempo, um presentinho desce balançando; quem
-// tocar nele vê ele abrir com faíscas e um "Feliz Natal". Não dá prêmio nem desconto.
+// tocar nele vê ele abrir com faíscas e um "Feliz Natal" com uma frase de família (muda a cada toque).
+// Desde 08/12 cai também no início, uma vez a cada entrada no app. Não dá prêmio nem desconto.
 // Os dois só aparecem no período do Natal (lib/natal.ts) e não bloqueiam toque no app.
 
 import { useEffect, useRef, useState } from "react"
@@ -50,24 +51,75 @@ export function NeveChegada({ duracao = 7000 }: { duracao?: number }) {
   return <canvas ref={tela} aria-hidden="true" style={{ position: "fixed", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 60 }} />
 }
 
-export function PresenteCaindo({ espera = 12000 }: { espera?: number }) {
+// Frases do presente (08/12/2026, pedido do Lucas): família, alegria, mesa cheia.
+// Cada toque mostra a próxima de uma fila embaralhada guardada no celular, então não repete
+// até passar por todas.
+const FRASES_NATAL = [
+  "Que a sua mesa fique cheia de gente que você ama.",
+  "O melhor presente é ter a família por perto.",
+  "Natal é casa cheia, risada alta e prato repetido.",
+  "Que não falte abraço apertado nessas festas.",
+  "Liga pra quem você ama. Saudade também se resolve no Natal.",
+  "Que a alegria das crianças contagie a casa inteira.",
+  "Tem coisa melhor que reunir a família em volta da mesa?",
+  "Que o ano novo chegue leve e cheio de motivos pra sorrir.",
+  "Família é onde a gente sempre tem lugar.",
+  "Que nunca falte pão na mesa nem amor em casa.",
+  "Natal bom é aquele com cheiro de comida e barulho de família.",
+  "Agradeça hoje por quem está do seu lado.",
+  "Que a sua casa seja sempre lugar de paz e de encontro.",
+  "Um abraço da vó vale mais que qualquer presente.",
+  "Sorria: alguém que gosta de você está pensando em você agora.",
+  "Que as brigas fiquem pra trás e as risadas venham junto.",
+  "Junte a turma, puxe mais uma cadeira. Sempre cabe mais um.",
+  "Que você tenha saúde pra comemorar muitos Natais.",
+  "A alegria dobra quando a gente divide.",
+  "Que esse Natal traga reencontros que o coração esperava.",
+  "Pequenos momentos em família viram as melhores lembranças.",
+  "Que a fé e a esperança renovem a sua casa.",
+  "Natal é tempo de perdoar, agradecer e recomeçar.",
+  "Que o seu coração fique tão cheio quanto a ceia.",
+  "Quem tem família tem tudo. Feliz Natal!",
+  "Que a luz do Natal ilumine os seus dias o ano todo.",
+  "Brinde com quem esteve com você nos dias difíceis.",
+  "Que não falte gentileza, nem na mesa, nem na vida.",
+  "Criança feliz, casa feliz. Feliz Natal pra sua família!",
+  "Que 2027 seja de casa cheia e coração tranquilo.",
+]
+function proximaFrase(): string {
+  try {
+    const k = "chego_natal_frases"
+    let fila: number[] = JSON.parse(localStorage.getItem(k) || "[]")
+    if (!Array.isArray(fila) || !fila.length || fila.some(n => typeof n !== "number" || n >= FRASES_NATAL.length)) {
+      fila = FRASES_NATAL.map((_, i) => i)
+      for (let i = fila.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [fila[i], fila[j]] = [fila[j], fila[i]] }
+    }
+    const i = fila.shift()!
+    localStorage.setItem(k, JSON.stringify(fila))
+    return FRASES_NATAL[i]
+  } catch { return FRASES_NATAL[Math.floor(Math.random() * FRASES_NATAL.length)] }
+}
+
+export function PresenteCaindo({ espera = 12000, umaVezPorEntrada }: { espera?: number; umaVezPorEntrada?: string }) {
   const [estado, setEstado] = useState<"nada" | "caindo" | "aberto">("nada")
   const [x] = useState(() => 14 + Math.random() * 62)
   const [y, setY] = useState(0)
+  const [frase, setFrase] = useState("")
   useEffect(() => {
     if (!natalAtivo() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const t = setTimeout(() => setEstado("caindo"), espera)
+    if (umaVezPorEntrada) { try { if (sessionStorage.getItem(umaVezPorEntrada)) return } catch {} }
+    const t = setTimeout(() => { if (umaVezPorEntrada) { try { sessionStorage.setItem(umaVezPorEntrada, "1") } catch {} } setEstado("caindo") }, espera)
     return () => clearTimeout(t)
-  }, [espera])
+  }, [espera, umaVezPorEntrada])
   useEffect(() => {
     if (estado === "caindo") { const t = setTimeout(() => setEstado(e => e === "caindo" ? "nada" : e), 9000); return () => clearTimeout(t) }
-    if (estado === "aberto") { const t = setTimeout(() => setEstado("nada"), 2700); return () => clearTimeout(t) }
+    if (estado === "aberto") { const t = setTimeout(() => setEstado("nada"), 6200); return () => clearTimeout(t) }
   }, [estado])
   if (estado === "nada") return null
   return (
     <>
     <div className={`pcn ${estado}`} style={{ left: `${x}%`, ["--y" as string]: `${y}px` }}>
-      <button className="pcn-bt" aria-label="Abrir o presente de Natal" onClick={e => { setY((e.currentTarget.parentElement as HTMLElement).getBoundingClientRect().top); setEstado("aberto") }}>
+      <button className="pcn-bt" aria-label="Abrir o presente de Natal" onClick={e => { setY((e.currentTarget.parentElement as HTMLElement).getBoundingClientRect().top); setFrase(proximaFrase()); setEstado("aberto") }}>
         <Presente3D id="pcnP" classes={{ tampa: "pcn-tampa", laco: "pcn-laco", boca: "pcn-boca", luz: "pcn-luz" }} />
       </button>
       {estado === "aberto" && <>
@@ -78,7 +130,7 @@ export function PresenteCaindo({ espera = 12000 }: { espera?: number }) {
     {estado === "aberto" && (
       <div className="pcn-cartao" role="status">
         <img src="/logo-chego-natal.png" alt="" />
-        <span><b>Feliz Natal!</b><small>Boas festas pra você e pra sua família, de todo o time do Chegô.</small></span>
+        <span><b>Feliz Natal!</b><small>{frase}</small><i>Com carinho, time do Chegô</i></span>
       </div>
     )}
     <style>{CSS_PRESENTE}</style>
@@ -109,12 +161,13 @@ const CSS_PRESENTE = `
 @keyframes pcnFaisca{from{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}to{transform:rotate(var(--a)) translateY(calc(var(--d) * -1.3)) scale(1);opacity:0}}
 .pcn-cartao{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);width:min(86vw,340px);display:flex;gap:12px;align-items:center;padding:12px 16px 12px 12px;
   background:linear-gradient(180deg,#fffdf6,#fff6e0);border:1.5px solid #e9c46a;border-radius:18px;box-shadow:0 14px 34px rgba(34,32,28,.22),inset 0 0 0 4px #fff;pointer-events:none;
-  animation:pcnCartao 2.6s cubic-bezier(.2,1.2,.4,1) both}
+  animation:pcnCartao 6s cubic-bezier(.2,1.2,.4,1) both}
 .pcn-cartao::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:18px 18px 0 0;background:repeating-linear-gradient(-45deg,#D7261E 0 9px,#fff 9px 18px)}
 .pcn-cartao img{width:64px;flex:none}
 .pcn-cartao b{display:block;font-family:var(--font-display),system-ui,sans-serif;font-weight:800;font-size:20px;color:#B01D16;letter-spacing:-.02em}
-.pcn-cartao small{display:block;font-size:13px;line-height:1.35;color:#3D3A35;margin-top:2px}
-@keyframes pcnCartao{0%{opacity:0;transform:translate(-50%,30px) scale(.9)}14%{opacity:1;transform:translate(-50%,0) scale(1)}85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,10px)}}
+.pcn-cartao small{display:block;font-size:14px;line-height:1.38;color:#3D3A35;margin-top:3px}
+.pcn-cartao span i{display:block;font-style:normal;font-size:11.5px;color:#8a6a2a;margin-top:5px;font-weight:600}
+@keyframes pcnCartao{0%{opacity:0;transform:translate(-50%,30px) scale(.9)}7%{opacity:1;transform:translate(-50%,0) scale(1)}92%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,10px)}}
 `
 
 // Varal de luzes de vidro (cabeçalho do início, capa da loja e acompanhamento do pedido)

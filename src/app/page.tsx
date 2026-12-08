@@ -2,7 +2,7 @@
 
 import AberturaChego from "@/components/AberturaChego"
 import AberturaNatal from "@/components/AberturaNatal"
-import { NeveChegada } from "@/components/NatalEfeitos"
+import { NeveChegada, PresenteCaindo } from "@/components/NatalEfeitos"
 import { natalAtivo } from "@/lib/natal"
 import { textoEntrega } from "@/lib/tempoEntrega"
 import { ultimaPorUltimo } from "@/lib/ordemLojas"
@@ -664,6 +664,7 @@ export default function Home() {
       )}
       {!splashVis && <HalloweenDecor />}
       {montado && !splashVis && <NeveChegada />}
+      {montado && !splashVis && <PresenteCaindo espera={5000} umaVezPorEntrada="chego_presente_inicio" />}
       <InicioNovo
         avisos={!splashVis ? <><FaixaPrimeiroPedido telefone={perfil?.telefone} /><AtivarNotificacoes /></> : null}
         lojas={lojas} loading={loading} logado={!!user}
@@ -705,6 +706,7 @@ export default function Home() {
           ? <AberturaNatal onFim={() => { setSplashVis(false); sessionStorage.setItem("arago_splash_done", "1") }} />
           : <AberturaChego onFim={() => { setSplashVis(false); sessionStorage.setItem("arago_splash_done", "1") }} />
       )}
+      {montado && !splashVis && <PresenteCaindo espera={5000} umaVezPorEntrada="chego_presente_inicio" />}
 
       {/* ── HEADER MOBILE (iFood-style) ─────────────────────── */}
       {isMobile && (
