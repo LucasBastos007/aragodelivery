@@ -159,7 +159,7 @@ const CSS_PRESENTE = `
 .pcn-faiscas{position:absolute;left:50%;top:38%}
 .pcn-faiscas i{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:radial-gradient(circle,#fff6c8,#f3c14b 55%,rgba(243,193,75,0) 70%);animation:pcnFaisca 1s .25s ease-out both}
 @keyframes pcnFaisca{from{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}to{transform:rotate(var(--a)) translateY(calc(var(--d) * -1.3)) scale(1);opacity:0}}
-.pcn-cartao{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);width:min(86vw,340px);display:flex;gap:12px;align-items:center;padding:12px 16px 12px 12px;
+.pcn-cartao{position:fixed;z-index:80;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);width:min(86vw,340px);display:flex;gap:12px;align-items:center;padding:12px 16px 12px 12px;
   background:linear-gradient(180deg,#fffdf6,#fff6e0);border:1.5px solid #e9c46a;border-radius:18px;box-shadow:0 14px 34px rgba(34,32,28,.22),inset 0 0 0 4px #fff;pointer-events:none;
   animation:pcnCartao 6s cubic-bezier(.2,1.2,.4,1) both}
 .pcn-cartao::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:18px 18px 0 0;background:repeating-linear-gradient(-45deg,#D7261E 0 9px,#fff 9px 18px)}
