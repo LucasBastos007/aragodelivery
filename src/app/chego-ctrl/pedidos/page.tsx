@@ -98,13 +98,27 @@ export default function PedidosPage() {
     if (per !== "hoje") setCarregando(true)
     // Busca em lotes de 1000 (o banco devolve no máximo 1000 por vez): período longo trazia só os
     // 1000 mais recentes e o total em R$ / contagem travavam (08/12/2026).
+    // Itens à parte: junto com os pedidos a consulta passava do tempo-limite do banco em período
+    // longo e voltava vazia (R$ 0,00). Pedidos em lotes de 1000, itens em grupos de 100 pedidos.
+    const emFila = async <T,>(tarefas: (() => Promise<T>)[], max = 6) => {
+      const out: T[] = new Array(tarefas.length); let i = 0
+      await Promise.all(Array.from({ length: Math.min(max, tarefas.length) }, async () => { while (i < tarefas.length) { const k = i++; out[k] = await tarefas[k]() } }))
+      return out
+    }
+    const tenta = async <T extends { error: any },>(f: () => PromiseLike<T>) => { let r = await f(); for (let n = 0; n < 2 && r.error; n++) r = await f(); return r }
     const todosPedidos = async () => {
       const { count } = await supabase.from("pedidos").select("id", { count: "exact", head: true }).gte("criado_em", inicio).lte("criado_em", fim)
       const n = Math.min(Math.max(count ?? 1000, 1), 50_000)
-      const lotes = await Promise.all(Array.from({ length: Math.ceil(n / 1000) }, (_, i) =>
-        supabase.from("pedidos").select(`${PEDIDO_PUB}, loja:lojas(nome, telefone, logo_url), motoboy:motoboys(nome), itens:itens_pedido(*)`)
-          .gte("criado_em", inicio).lte("criado_em", fim).order("criado_em", { ascending: false }).order("id").range(i * 1000, i * 1000 + 999)))
-      return { data: lotes.flatMap(l => l.data ?? []) }
+      const lotes = await emFila(Array.from({ length: Math.ceil(n / 1000) }, (_, i) => () => tenta(() =>
+        supabase.from("pedidos").select(`${PEDIDO_PUB}, loja:lojas(nome, telefone, logo_url), motoboy:motoboys(nome)`)
+          .gte("criado_em", inicio).lte("criado_em", fim).order("criado_em", { ascending: false }).order("id").range(i * 1000, i * 1000 + 999))), 3)
+      const lista: any[] = lotes.flatMap(l => (l.data as any[]) ?? [])
+      const ids = lista.map(p => p.id), grupos: string[][] = []
+      for (let i = 0; i < ids.length; i += 100) grupos.push(ids.slice(i, i + 100))
+      const its = await emFila(grupos.map(g => () => tenta(() => supabase.from("itens_pedido").select("*").in("pedido_id", g))))
+      const porPedido = new Map<string, any[]>()
+      for (const r of its) for (const it of (r.data as any[]) ?? []) { const l = porPedido.get(it.pedido_id); if (l) l.push(it); else porPedido.set(it.pedido_id, [it]) }
+      return { data: lista.map(p => ({ ...p, itens: porPedido.get(p.id) ?? [] })) }
     }
     const [{ data: ped }, { data: av }] = await Promise.all([
       todosPedidos(),
