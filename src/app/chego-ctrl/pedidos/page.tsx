@@ -89,10 +89,22 @@ export default function PedidosPage() {
 
   async function load(per = periodo) {
     const { inicio, fim } = rangeDatas(per, ci, cf)
+    // Busca em lotes de 1000 (o banco devolve no máximo 1000 por vez): período longo trazia só os
+    // 1000 mais recentes e o total em R$ / contagem travavam (08/12/2026).
+    const todosPedidos = async () => {
+      const out: any[] = []
+      for (let de = 0; de < 50_000; de += 1000) {
+        const { data, error } = await supabase.from("pedidos").select(`${PEDIDO_PUB}, loja:lojas(nome, telefone, logo_url), motoboy:motoboys(nome), itens:itens_pedido(*)`)
+          .gte("criado_em", inicio).lte("criado_em", fim).order("criado_em", { ascending: false }).order("id").range(de, de + 999)
+        if (error || !data) break
+        out.push(...data)
+        if (data.length < 1000) break
+      }
+      return { data: out }
+    }
     const [{ data: ped }, { data: av }] = await Promise.all([
-      supabase.from("pedidos").select(`${PEDIDO_PUB}, loja:lojas(nome, telefone, logo_url), motoboy:motoboys(nome), itens:itens_pedido(*)`)
-        .gte("criado_em", inicio).lte("criado_em", fim).order("criado_em", { ascending: false }).limit(1000),
-      ler<any[]>("avulsas", { desde: inicio, ate: fim, limit: 1000 }),
+      todosPedidos(),
+      ler<any[]>("avulsas", { desde: inicio, ate: fim, limit: 5000 }),
     ])
     setPedidos((await comPii(ped as any[])) as Pedido[])
     const avl = av ?? []; setAvulsas(avl)

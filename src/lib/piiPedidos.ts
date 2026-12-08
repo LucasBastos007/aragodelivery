@@ -13,13 +13,18 @@ async function buscar(ids: string[]): Promise<Map<string, any>> {
   try {
     const { data } = await supabase.auth.getSession()
     const tk = data.session?.access_token
-    const r = await fetch("/api/ler", {
-      method: "POST", credentials: "include", cache: "no-store",
-      headers: { "Content-Type": "application/json", ...(tk ? { Authorization: `Bearer ${tk}` } : {}) },
-      body: JSON.stringify({ q: "pedidos_pii", p: { ids } }),
-    })
-    const j = await r.json().catch(() => null)
-    for (const x of (j?.data ?? []) as any[]) m.set(x.id, x)
+    // o servidor aceita até 1000 ids por chamada: manda em lotes (08/12/2026)
+    const lotes: string[][] = []
+    for (let i = 0; i < ids.length; i += 1000) lotes.push(ids.slice(i, i + 1000))
+    await Promise.all(lotes.map(async lote => {
+      const r = await fetch("/api/ler", {
+        method: "POST", credentials: "include", cache: "no-store",
+        headers: { "Content-Type": "application/json", ...(tk ? { Authorization: `Bearer ${tk}` } : {}) },
+        body: JSON.stringify({ q: "pedidos_pii", p: { ids: lote } }),
+      })
+      const j = await r.json().catch(() => null)
+      for (const x of (j?.data ?? []) as any[]) m.set(x.id, x)
+    }))
   } catch { /* sem conexão: segue com o que veio */ }
   return m
 }
