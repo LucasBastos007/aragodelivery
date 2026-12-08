@@ -9,7 +9,7 @@ import type { Pedido, StatusPedido, ItemPedido } from "@/types"
 import { statusOperacional, type StatusOperacional } from "@/lib/statusPedido"
 import { diaEMinutosAgoraBrt, hojeYmdBrt, limitesDoDiaBrt } from "@/lib/periodoBrt"
 import { STATUS_LABEL } from "@/lib/pedidoLabels"
-import { partesPagamento, rotuloPagamento, temForma, valorDaForma, ehDividido } from "@/lib/pagamentoDividido"
+import { partesPagamento, rotuloPagamento, temForma, valorDaForma, ehDividido, ONLINE } from "@/lib/pagamentoDividido"
 import { imprimirPedido, imprimirComProtecao as imprimirComProtecaoShared } from "@/lib/impressao"
 import { BotaoImprimir } from "@/components/BotaoImprimir"
 import { ClienteInfo } from "@/components/ClienteInfo"
@@ -71,6 +71,24 @@ const PROXIMO_LABEL: Partial<Record<StatusPedido, string>> = {
 }
 const PAGAMENTO_ICON: Record<string, string> = {
   pix: "PIX", cartao: "Cartão", dinheiro: "Dinheiro", maquininha: "Maquininha", pix_loja: "Pix (pago à loja)",
+}
+
+// Retirada com pagamento na loja (Amanda, 07/12/2026): o painel não deixava claro que a loja tem
+// que receber do cliente. Mostra em destaque quanto cobrar e em qual forma, no cartão e no detalhe.
+function ReceberNaLoja({ p }: { p: any }) {
+  if (!(p?.endereco_entrega ?? "").includes("Retirada")) return null
+  const partes = partesPagamento(p).filter(x => !ONLINE.includes(x.forma))
+  const valor = partes.reduce((s, x) => s + Number(x.valor || 0), 0)
+  if (!partes.length || valor <= 0) return null
+  const nomes = partes.map(x => PAGAMENTO_ICON[x.forma] ?? x.forma).join(" + ")
+  const troco = temForma(p, "dinheiro") && p.troco_para ? `Troco para R$ ${Number(p.troco_para).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : temForma(p, "dinheiro") ? "Sem troco" : ""
+  return (
+    <div style={{ margin: "0 0 12px", padding: "10px 12px", borderRadius: 12, background: "#fff4d6", border: "2px solid #f2a93b", color: "#5a3b00" }}>
+      <p style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: ".03em" }}>Receber do cliente na retirada</p>
+      <p style={{ fontSize: 22, fontWeight: 900, marginTop: 2 }}>R$ {valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+      <p style={{ fontSize: 13, fontWeight: 700, marginTop: 2 }}>{nomes}{troco ? `, ${troco.toLowerCase()}` : ""}</p>
+    </div>
+  )
 }
 
 // ── Componentes fora do componente principal (module scope) ──────────────────────
@@ -247,6 +265,7 @@ function CardNovo({ p, contadorClientes, onAbrirDetalhe, ctx }: {
         </div>
       )}
 
+      <ReceberNaLoja p={p} />
       <div style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--suave)" }}>
         <span style={{ fontWeight: 600 }}>{ehDividido(p) ? `💳 2 formas: ${rotuloPagamento(p)}` : PAGAMENTO_ICON[p.forma_pagamento] ?? p.forma_pagamento}</span>
         {temForma(p, "dinheiro") && (
@@ -1154,6 +1173,7 @@ export default function LojaDashboard() {
               <button onClick={() => setDetalhePedido(null)} style={{ background: "var(--pedra)", border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", fontSize: 16, flexShrink: 0 }}>✕</button>
             </div>
 
+            <ReceberNaLoja p={detalhePedido} />
             <ClienteInfo pedido={detalhePedido} contadorClientes={contadorClientes} />
 
             <div style={{ marginBottom: 16 }}>
