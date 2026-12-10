@@ -1,11 +1,27 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.chegodelivery.twa",
-    "sha256_cert_fingerprints": [
-      "E5:CF:6C:03:B5:9A:7A:67:17:93:E2:DD:C3:31:35:0D:90:72:2E:C1:51:89:48:7D:D6:99:29:F1:F2:DF:8D:A6",
-      "8E:08:4C:F9:87:33:2F:EC:49:D9:57:C0:39:05:72:87:4B:3F:79:A0:49:11:F5:50:8F:40:10:C4:C2:42:CE:C8"
-    ]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.chegodelivery.twa",
+      "sha256_cert_fingerprints": [
+        "E5:CF:6C:03:B5:9A:7A:67:17:93:E2:DD:C3:31:35:0D:90:72:2E:C1:51:89:48:7D:D6:99:29:F1:F2:DF:8D:A6",
+        "8E:08:4C:F9:87:33:2F:EC:49:D9:57:C0:39:05:72:87:4B:3F:79:A0:49:11:F5:50:8F:40:10:C4:C2:42:CE:C8"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "chegodelivery.com",
+      "sha256_cert_fingerprints": [
+        "E5:CF:6C:03:B5:9A:7A:67:17:93:E2:DD:C3:31:35:0D:90:72:2E:C1:51:89:48:7D:D6:99:29:F1:F2:DF:8D:A6"
+      ]
+    }
   }
-}]
+]
